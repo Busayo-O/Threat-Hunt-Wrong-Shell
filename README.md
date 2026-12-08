@@ -1,4 +1,4 @@
-# Threat Hunt Overview – Cyber Range Labs
+# Threat Hunt Overview – Wrong Shell
 
 This repository contains the **threat hunt write-ups** from hands-on cyber range exercises. The hunt is broken down **flag by flag**, documenting how an analyst incrementally uncovers adversary behavior using endpoint telemetry and log analytics.
 
