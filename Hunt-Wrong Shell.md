@@ -2,21 +2,23 @@
 
 Analyst: Busayo O
 
-Date Completed: 2025-07-07
+Date Completed: 2026-11-07
 
-Environment Investigated: michaelvm, centralsrvr
+Environment Investigated: NL-WS01 (10.1.10.4) - Windows Workstation - sarah.cole
 
-Timeframe: June 14 – 18, 2025
+Timeframe: 15 Oct 2026, 10:00 - 17:00 UTC
 
 ## 🧠 Scenario Overview
 
-What seemed like an isolated compromise may have been a smokescreen. An adversary has reemerged with improved evasion and more strategic objectives. This hunt follows a trail of suspicious PowerShell usage, financial document access, LOLBin abuse, and stealthy persistence across two systems: michaelvm and centralsrvr.
+Pacific Watch SOC received two reports on the morning of 15 October 2026. An IT administrator flagged unusual outbound HTTP traffic from workstation NL-WS01, noting repeated connections to an unfamiliar domain. Separately, the workstation's assigned employee reported receiving a suspicious email containing a link she may have clicked for Netflix around the same time. The workstation belongs to sarah.cole in the corporate office. Initial triage confirms the outbound traffic is still active at the time of handover. No security alerts were triggered despite the reported activities. The environment was equipped with Sysmon and Windows Security audit logging, with all telemetry ingested into an Azure Log Analytics workspace.
+
 
 ---
 
 ## 🎯 Executive Summary
-The investigation revealed a multi-stage intrusion beginning with malicious PowerShell activity on michaelvm, followed by credentialed lateral movement to centralsrvr, culminating in data exfiltration to cloud services including Google Drive, Dropbox, and Pastebin. The adversary utilized LOLBins for stealth, registry and scheduled tasks for persistence, and evaded logging with PowerShell v2 and wevtutil log clearing.
-
+The investigation revealed a potential workstation compromise involving unauthorized remote access, malicious process execution, credential collection, registry-based persistence, and HTTP-based command-and-control (C2) communication. Investigation indicated activity consistent with post-exploitation frameworks and hands-on-keyboard intrusion techniques, including the masquerading of malicious executables as legitimate Windows processes.
+The investigation leveraged Kusto Query Language (KQL), Sysmon telemetry, and Windows Security event logs to identify indicators of compromise (IOCs), establish the attack timeline, determine the extent of the potential compromise, and identify security detection gaps.
+The primary objective was to reconstruct the adversary's activities and provide actionable findings to support incident response, remediation, and improved security detection capabilities.
 
 
 ---
