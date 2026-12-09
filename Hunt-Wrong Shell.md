@@ -88,29 +88,29 @@ DeviceProcessEvents
 <img width="618" height="860" alt="d3647d80-ad50-4063-8049-6b41c24e5a59" src="https://github.com/user-attachments/assets/ada9a90a-05fe-430c-97fa-f5d585b999a1" />
 
 
-### 🪪 Flag 1 – Initial PowerShell Execution
+### 🪪 Flag 1 – The Suspicious Process
 
 **Objective:**
-Pinpoint the earliest suspicious PowerShell activity that marks the intruder’s possible entry.
+Network logs from NL-WS01 show repeated outbound connections to external addresses. Identify the process responsible for this traffic.
 
 **What to Hunt:**
-Look for .ps1 script executions via powershell.exe, especially from user directories or with bypass flags.
+Outbound connections in SysmonNetwork_CL (Event ID 3) from NL-WS01 grouped by Image, to find which process is making repeated external connections. Compare each process name against its expected path: a system process such as svchost.exe should only run from \Windows\System32\, so a copy launched from a user folder like Downloads is a red flag.
 
 **Identified Activity:**
-"powershell.exe" -ExecutionPolicy Bypass -File "C:\Users\Mich34L_id\CorporateSim\Investments\Crypto\wallet_gen_0.ps1"
+\Users\sarah.cole.NL-WS01\Downloads\svchost1.exe (PID 6468) made 27 outbound connections to the external addresses 5.182.33.151 and 185.196.9.213 over port 80. The legitimate \Windows\System32\svchost.exe made 3,792 connections in the same window, so the beacon is easy to miss by volume alone. It stands out only when you check the image path and name.
 
 **Why It Matters:**
-This PowerShell command represents the earliest deviation from baseline behavior on the compromised host michaelvm. The use of -ExecutionPolicy Bypass indicates a deliberate attempt to circumvent PowerShell script restrictions — a common tactic for initial payload deployment.
+The process svchost1.exe at PID 6468 maintained persistent outbound connections to 5.182.33.151 and 185.196.9.213 over port 80. The name mimics the legitimate Windows service svchost.exe, but the real service never runs from a user's Downloads folder
 
 **KQL Query Used:**
-```DeviceProcessEvents
-| where DeviceName == "michaelvm"
-| where ProcessCommandLine has ".ps1"
-| where ProcessCommandLine has @"C:\users"
-| project Timestamp, DeviceName, ProcessCommandLine, InitiatingProcessFileName
-| sort by Timestamp asc
+```SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| summarize ConnectionCount=count() by Image
+| order by ConnectionCount desc
+
 ```
-<img width="1365" height="221" alt="20ce57f6-0f45-4047-889e-2f914630ae0e" src="https://github.com/user-attachments/assets/ef26ada3-0725-405b-a08d-069b5dfcac98" />
+<img width="1365" height="221" alt="20ce57f6-0f45-4047-889e-2f914630ae0e" src="https://i.imgur.com/uDMlQ5M.png" />
 
 
 ### 🛰️ Flag 2 – Reconnaissance Script Hash
