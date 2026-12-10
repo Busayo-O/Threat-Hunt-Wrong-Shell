@@ -28,7 +28,7 @@ The primary objective was to reconstruct the adversary's activities and provide 
 | Flag # | Objective | Value |
 |--------|-----------|-------|
 | **Start** | First suspicious machine | `michaelvm` |
-| **1** | First suspicious PowerShell execution | `"powershell.exe" -ExecutionPolicy Bypass -File "C:\Users\Mich34L_id\CorporateSim\Investments\Crypto\wallet_gen_0.ps1"` |
+| **1** | The Suspicious Process | `"powershell.exe" -ExecutionPolicy Bypass -File "C:\Users\Mich34L_id\CorporateSim\Investments\Crypto\wallet_gen_0.ps1"` |
 | **2** | Recon binary hash (SHA256) | `badf4752413cb0cbdc03fb95820ca167f0cdc63b597ccdb5ef43111180e088b0` |
 | **3** | Sensitive document accessed | `QuarterlyCryptoHoldings.docx` |
 | **4** | Last access timestamp | `2025-06-16T06:12:28.2856483Z` |
@@ -110,108 +110,85 @@ The process svchost1.exe at PID 6468 maintained persistent outbound connections 
 | order by ConnectionCount desc
 
 ```
-<img width="1365" height="221" alt="20ce57f6-0f45-4047-889e-2f914630ae0e" src="https://i.imgur.com/uDMlQ5M.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/uDMlQ5M.png" />
 
 
-### 🛰️ Flag 2 – Reconnaissance Script Hash
+### 🛰️ Flag 2 – C2 Domain
 
 **Objective:**
-Identify the reconnaissance-stage binary used by the attacker.
+DNS query logs from the host reveal the domain the suspicious process is resolving. What domain is the beacon reaching?
 
 **What to Hunt:**
-Execution of commands used to map out the environment, such as user/group enumeration.
+DNS lookups from svchost1.exe in SysmonDNS_CL (Event ID 22). QueryName gives the domain and QueryResults gives the IPs returned, which you then match against the destinations in SysmonNetwork_CL
 
-**Identified Artifact:**
-
-- Command:
-"cmd.exe" /c "net group \" Domain Admins\""
-
-- Initiating Process:
-powershell.exe
-
-- SHA256 Hash:
-badf4752413cb0cbdc03fb95820ca167f0cdc63b597ccdb5ef43111180e088b0
-
-- Timestamp:
-2025-06-16T05:56:59.4069248Z
+**Identified Activity:**
+svchost1.exe resolved egravy.com three times during the session, at 10:07:51, 10:22:20 and 10:34:22 UTC. Each lookup returned both 5.182.33.151 and 185.196.9.213, the same two addresses the beacon connects to over port 80. It was the only domain the beacon resolved.
 
 **Why It Matters:**
-This command represents an attacker mapping privileged user groups — a classic recon step to identify targets for privilege escalation or lateral movement. The use of PowerShell to launch net group further suggests script-based automation.
+The beacon resolved egravy.com three times during the session (10:07:51, 10:22:20, 10:34:22), each query returning both C2 addresses. The domain egravy.com has no legitimate association with the host or its user. It served as the sole DNS resolution target for the beacon throughout the session.
 
 **KQL Query Used**
 ```
-DeviceProcessEvents
-| where DeviceName == "michaelvm"
-| where ProcessCommandLine has "net"
-| where ProcessCommandLine has "Domain"
-| project Timestamp, DeviceName, ProcessCommandLine, SHA256, InitiatingProcessFileName
-| sort by Timestamp asc
+SysmonDNS_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where Image endswith "svchost1.exe"
+| project OriginalTime, QueryName, QueryResults, Image
+| order by OriginalTime asc
 ```
-<img width="1462" height="184" alt="9ae6bc8f-29f2-4a58-9a1e-1cf42f9280c8" src="https://github.com/user-attachments/assets/ed4168d4-03b0-40bb-8bda-c32583d16069" />
+<img width="1212" alt="image" src="https://i.imgur.com/9D9UOvV.png" />
 
 
-### 📄 Flag 3 – Sensitive Document Access
+### 📄 Flag 3 – C2 Addresses
 
 **Objective:**
-Reveal the document that was accessed or staged by the attacker.
+The C2 domain resolves to two IP addresses. The beacon alternates between them across its connections. Identify every external IP the beacon contacts
 
 **What to Hunt:**
-Look for file access involving keywords like board, financial, or crypto — especially in user folders.
+Destination IPs for the beacon's connections in SysmonNetwork_CL, filtered to svchost1.exe. They are Cross-check against the QueryResults. The C2 domain returned in SysmonDNS_CL.
 
-**Identified File:**
-
-- Filename: QuarterlyCryptoHoldings.docx
-
-- Folder Path: C:\Users\Mich34L_id\Documents\BoardMinutes
-
-- Device: michaelvm
+**Identified Activity:**
+svchost1.exe connected to two addresses only: 5.182.33.151 (20 connections) and 185.196.9.213 (7 connections), both on port 80. These are the same two addresses egravy.com resolved to, and the beacon alternates between them across its connections.
 
 **Why It Matters:**
-The filename and directory strongly suggest the document contains sensitive financial information. This access aligns with a financially motivated threat actor and signals clear intent to gather valuable data for exfiltration.
+Two addresses behind one domain points to redundant C2 servers, so blocking only one would not cut the channel. Both are tied to known Havoc C2 infrastructure shared across campaigns. Block both at the perimeter and search for them in other hosts' network logs.
 
 **KQL Query Used:**
 ```
-DeviceEvents
-| where DeviceName == "michaelvm"
-| where ActionType contains "SensitiveFileRead"
-| where FolderPath contains "board"
-| project Timestamp, DeviceName, ActionType, FileName, FolderPath
+SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where Image endswith "svchost1.exe"
+| where DestinationIp in ("5.182.33.151", "185.196.9.213")
+| summarize ConnectionCount=count() by DestinationPort
+| order by ConnectionCount desc 
 ```
-<img width="1147" height="270" alt="f1c7b00f-1655-453f-ba7a-2d21bf07712c" src="https://github.com/user-attachments/assets/dc7d25e6-489d-490b-af0e-5153400fc4a2" />
+<img width="1212" alt="image" src="https://i.imgur.com/I2GNqHS.png" />
 
 
-### ⏱️ Flag 4 – Last Manual Access to File
+### ⏱️ Flag 4 – Transport Channel
 
 **Objective:**
-Track the last read of the sensitive document to establish the exfiltration timeline.
+All beacon connections use the same destination port. What port does the C2 traffic uses?
 
 **What to Hunt:**
-Look for the final SensitiveFileRead action tied to the previously identified file.
+The distinct DestinationPort values for the beacon process in SysmonNetwork_CL.
 
-**Last Accessed File:**
-
-- Filename: QuarterlyCryptoHoldings.docx
-
-- Folder Path: C:\Users\Mich34L_id\Documents\BoardMinutes
-
-- Device: michaelvm
-
-- Timestamp: 2025-06-16T06:12:28.2856483Z
+**Identified Activity:**
+svchost1.exe sent all its traffic to 5.182.33.151 and 185.196.9.213 on TCP port 80 only
 
 **Why It Matters:**
-The document was last manually accessed just minutes before suspected payload activity and exfiltration, reinforcing its significance and timing in the attacker’s objective.
+Port 80 (HTTP) is a common choice for C2 traffic because it blends with legitimate browsing and is rarely blocked by egress filters. The lack of TLS (port 443) means the C2 traffic content is visible to any network monitoring between the host and the destination, though in this environment no network-level inspection caught it.
 
-**Note:** While the KQL results display the last read event as occurring on June 15, the actual UTC timestamp is June 16. This is due to time zone display settings in the hunting interface vs. the UTC-based timestamp values in KQL.
-
-**KQL Reference** (from previous flag):
+**KQL Query Used** 
 ```
-DeviceEvents
-| where DeviceName == "michaelvm"
-| where ActionType contains "SensitiveFileRead"
-| where FolderPath contains "board"
-| project Timestamp, DeviceName, ActionType, FileName, FolderPath
+SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where Image endswith "svchost1.exe"
+| distinct DestinationPort
 ```
-<img width="798" height="41" alt="cf45ac7b-93f4-40fe-9e1f-b458b6fa583a" src="https://github.com/user-attachments/assets/9dc346d0-db81-4f34-af8c-846ddd3fffb6" />
+<img width="1212" alt="image" src="https://i.imgur.com/iLpHUYT.png" />
 
 
 ### ⚙️ Flag 5 – LOLBin Usage: bitsadmin
