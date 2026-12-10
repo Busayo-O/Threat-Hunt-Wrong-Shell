@@ -333,41 +333,27 @@ SecurityEvent_CL
 ### ⏰ Flag 10 – Attacker Platform
 
 **Objective:**
-Validate the scheduled task that launches the attacker’s payload.
+Identify the workstation name the attacker's logon recorded, which reveals the platform they connected from
 
 **What to Hunt:**
-Track the creation of scheduled tasks (schtasks.exe) with suspicious names or pointing to staging directories (e.g., Temp).
+The WorkstationName on 4624 events from the attacker's IP, 187.15.135.77, in SecurityEvent_CL.
 
-**Identified Scheduled Task:**
-
-- Task Name: MarketHarvestJob
-
-- Command Line: schtasks /Create /SC ONLOGON /TN "MarketHarvestJob" /TR powershell.exe -WindowStyle Hidden -ExecutionPolicy Bypass -File "C:\Users\MICH34~1\AppData\Local\Temp\client_update.hta" /RL HIGHEST /F
-
-- Folder Path: C:\Windows\System32\schtasks.exe
-
-- Initiating Process: cmd.exe launched by powershell.exe
-
-- Device: michaelvm
-
-- Timestamp: 2025-06-15T19:52:39
+**Identified Activity:**
+187.15.135.77 made an NTLM network logon (type 3) at 10:04:22 UTC with WorkstationName = kali. 
 
 **Why It Matters:**
-The attacker created a scheduled task named MarketHarvestJob to persistently execute a malicious HTA file using powershell.exe. This task triggers on user logon, ensuring the payload re-executes even after reboots — a common persistence mechanism seen in fileless malware deployments.
-
-**Note:** The command uses multiple evasion techniques: -WindowStyle Hidden, -ExecutionPolicy Bypass, and placement in a trusted Temp directory to blend in and reduce detection risk.
+The WorkstationName 'kali' is the default hostname for Kali Linux, a penetration testing distribution. This is a significant operational security failure by the attacker: leaving the default hostname exposes the tooling platform. A careful operator would have changed the hostname before conducting operations
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where Timestamp > datetime("2025-06-16T06:41:24.1068836Z")
-| where DeviceName == "michaelvm"
-| where FileName contains "schtask"
-| project Timestamp, DeviceName, FileName, FolderPath, ProcessCommandLine, InitiatingProcessCommandLine, InitiatingProcessParentFileName
+SecurityEvent_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and EventID == 4624 and IpAddress == "187.15.135.77"
+| project OriginalTime, LogonType, WorkstationName, AuthenticationPackageName
+| order by OriginalTime asc
 ```
 
-<img width="1655" height="525" alt="e607b4d1-a060-40e5-a3ce-ec0a64c76e15" src="https://github.com/user-attachments/assets/a70760a0-4f63-4155-9cd0-2762cd92e1d4" />
-
+<img width="1212" alt="image" src="https://i.imgur.com/SBBWaQ2.png" />
 
 
 ### 🧭 Flag 11 – Target of Lateral Movement
