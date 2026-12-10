@@ -266,77 +266,69 @@ SysmonProcess_CL
 
 <img width="1212" alt="image" src="https://i.imgur.com/qN9AHwB.png" />
 
-### 🗂️ Flag 8 – ADS Execution Attempt
+### 🗂️ Flag 8 – Process Legitimacy
 
 **Objective:**
-Track whether attackers used Alternate Data Streams (ADS) to hide or execute malicious payloads.
+Decide whether svchost1.exe is a genuine Windows service host or a masquerading binary, by comparing it with how the real svchost.exe behaves
 
 **What to Hunt:**
-Look for .dll files appearing in suspicious paths (e.g., Temp folders), especially with filenames that resemble legitimate content (like reports or documents). These are often attached to other files or launched via trusted processes.
+The process attributes that are fixed for the real service host: path, parent, session and account. Any mismatch is a masquerading indicator.
 
-**Identified Artifact:**
-
-- File Name: investor_report.dll
-
-- Folder Path: C:\Users\Mich34L_id\AppData\Local\Temp\investor_report.dll
-
-- Initiating Process: powershell.exe
-
-- SHA1 Hash: 801262e122db6a2e758962896f260b55bbd0136a
-
-- Timestamp: 2025-06-16T06:32:09.4710257Z
+**Identified Activity:**
+| Attribute | Real svchost.exe | This instance |
+|--------|-----------|-------|
+| Path | C:\Windows\System32\ | \Users\sarah.cole.NL-WS01\Downloads\svchost1.exe |
+| Name | svchost.exe | svchost1.exe |
+| Parent | services.exe | msedge.exe |
+| Session | 0 | 2 |
+| Account | SYSTEM or another service account | NL-WS01\sarah.cole |
+| Integrity | System | Medium |
+| Network |Windows service traffic | Port 80 beaconing to egravy.com |
 
 **Why It Matters:**
-The DLL’s name — investor_report.dll — closely mimics a legitimate document title, likely as a disguise. Coupled with its placement in a Temp directory and launch via PowerShell, this strongly suggests it may have been used in an ADS-based or stealth execution technique. ADS attacks are commonly used to hide execution trails by appending malicious DLLs to innocuous file containers (e.g., document.docx:hidden.dll).
+
+The process fails every characteristic of a legitimate svchost.exe instance. Any one mismatch would be suspicious, and five together make this a masquerading binary. The name was chosen to blend into a process list. Real service hosts are the most numerous processes on a Windows machine so an analyst skimming Task Manager or logs could pass over a lookalike. The reliable detections are behavioural: alert on svchost-named processes outside System32, with a parent other than services.exe, or in a non-zero session. MITRE T1036.005 (Masquerading: Match Legitimate Name or Location).
 
 **KQL Query Used:**
 ```
-DeviceFileEvents
-| where Timestamp > datetime("2025-06-16T06:15:37.4710257Z")
-| where DeviceName == "michaelvm"
-| where FileName contains "dll"
-| where FolderPath has @"C:\Users\Mich34L_id\AppData\Local\Temp"
-| project Timestamp, DeviceName, FileName, FolderPath, InitiatingProcessCommandLine, InitiatingProcessSHA1
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 09:30:00) .. datetime(2026-10-15 11:00:00))
+| where Computer contains "NL-WS01"
+| where Image has "svchost"
+| summarize count() by Image, ParentImage, User, TerminalSessionId
 ```
-<img width="612" height="261" alt="05cf2159-9c1c-4802-946f-d37a78ac5ab5" src="https://github.com/user-attachments/assets/b694fa48-e98e-49f7-97c8-15bea1fb55cf" />
+<img width="1212" alt="image" src="https://i.imgur.com/t2gunQ9.png" />
 
 
-### 🗝️ Flag 9 – Registry Persistence Confirmation
+### 🗝️ Flag 9 – Attacker Source
 
 **Objective:**
-Confirm that the attacker established persistence by writing to a registry autorun key.
+Logon events (Event ID 4624) from NL-WS01 show multiple external IP addresses connecting during the window. One IP appears shortly before the beacon starts and carries a distinctive workstation identifier. Identify which external IP the attacker connected from?
 
 **What to Hunt:**
-Look for modification of autorun keys under HKCU\...\CurrentVersion\Run — a common persistence technique that triggers script or binary execution at user logon.
+Successful external logons (Event ID 4624) in SecurityEvent_CL, grouped by IpAddress and WorkstationName, then compared against the beacon's start time
 
-**Identified Registry Entry:**
-
-- Key Path:
-HKEY_CURRENT_USER\S-1-5-21-2654874317-2279753822-948688439-500\SOFTWARE\Microsoft\Windows\CurrentVersion\Run
-
-- Value Name: WalletUpdater
-
-- Action Type: RegistryValueSet
-
-- Initiating Process: powershell.exe
-
-- Timestamp: 2025-06-16T06:41:24.1068836Z
-
-- Device: michaelvm
+**Identified Activity:**
+Only 187.15.135.77 has a distinctive name, kali, and its RDP logon at 10:04:29 comes about three minutes before the beacon started at 10:07:52
+| IP | WorkStation name | Logon Type/ First Logon (UTC)  | 
+|--------|-----------|-------|
+| 84.233.199.115 | DESKTOP-AMOL2RQ | 3/ 10:00:57 | 
+| 187.15.135.77 | Kali | 3/ 10:04:22 |
+| 187.14.57.251 | DESKTOP-AMOL2RQ | 3/10:36:32 |
 
 **Why It Matters:**
-Persistence via registry is a low-friction, high-reliability method that survives reboots and evades detection if disguised. The name WalletUpdater mimics legitimate crypto-related software, indicating social engineering or camouflage intent. This persistence path ensures the attack script or loader runs on each user session start.
+The attacker authenticated from 187.15.135.77 at 10:04:22 UTC via NTLM, followed by a Negotiate session from the same IP seconds later. The three-minute gap between logon and beacon execution is consistent with a human operator downloading and launching a payload manually.
 
 **KQL Query Used:**
 ```
-DeviceRegistryEvents
-| where DeviceName == "michaelvm"
-| where RegistryKey has @"Currentversion\run"
-| project Timestamp, DeviceName, ActionType, RegistryKey, PreviousRegistryKey, RegistryValueName, PreviousRegistryValueName, InitiatingProcessCommandLine
+SecurityEvent_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and EventID == 4624
+| where not(ipv4_is_private(IpAddress)) and IpAddress !in ("-", "::1", "127.0.0.1", "")
+| summarize FirstLogon=min(OriginalTime), Logons=count() by IpAddress, WorkstationName, LogonType
+| order by FirstLogon asc
 ```
-
-<img width="1068" height="234" alt="24aabf33-c115-4f50-8776-75412ceb6a27" src="https://github.com/user-attachments/assets/12237500-7e73-4d93-b88d-513fd7ee17d8" />
-
+<img width="1212" alt="image" src="" />
 
 ### ⏰ Flag 10 – Scheduled Task Execution
 
