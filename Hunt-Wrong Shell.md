@@ -356,41 +356,35 @@ SecurityEvent_CL
 <img width="1212" alt="image" src="https://i.imgur.com/SBBWaQ2.png" />
 
 
-### 🧭 Flag 11 – Target of Lateral Movement
+### 🧭 Flag 11 – Legitimate Workstation
 
 **Objective:**
-Identify which remote machine the attacker pivoted to after compromising the initial host.
+Identify the workstation name shared by the other two external sessions, to establish the baseline the attacker's kali logon is compared against.
 
 **What to Hunt:**
-Search for remote command-line operations, especially those involving /S and /U flags (remote system and user) within tools like schtasks.exe or wmic.exe.
+The WorkstationName on external 4624 events from the two IPs other than the attacker's, grouped by IP in SecurityEvent_CL
 
-**Identified Lateral Movement Target:**
-
-- Remote System: centralsrvr
-
-- Command Line: schtasks.exe /Create /S centralsrvr /U centralsrvr\\adminuser /P ********** /TN RemoteC2Task /TR "powershell.exe -ExecutionPolicy Bypass -File C:\\Users\\Public\\C2.ps1" /SC ONLOGON
-
-- Originating Host: michaelvm
-
-- Initiating Process: powershell.exe
-
-- Initiating Parent: RuntimeBroker.exe
-
-- Timestamp: 2025-06-16T08:32:34.9799062Z
+**Identified Activity:**
+84.233.199.115 (first logon 10:00:57 UTC) and 187.14.57.251 (first logon 10:36:32) both show DESKTOP-AMOL2RQ on their NTLM network logons (type 3). Their other rows list NL-WS01, the target machine's own name, so ignore those.
 
 **Why It Matters:**
-The attacker attempted to remotely schedule a task on centralsrvr using valid admin credentials. This suggests either credential theft or insider access. The use of a PowerShell C2 script (C2.ps1) and placement in C:\Users\Public\ points to a stealthy, fileless command-and-control strategy. This marks initial lateral movement, indicating the breach is spreading.
+Two IPs share the WorkstationName DESKTOP-AMOL2RQ:
+
+84.233.199.115 at 10:01:01 (start of window, likely office network)
+187.14.57.251 at 10:36:32 (end of window, likely home or mobile network)
+
+Neither IP carries the 'kali' identifier. Separating legitimate from malicious sessions in a multi-source environment is a core triage skill. The workstation name provides a reliable pivot when the same account appears from different IPs.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "michaelvm"
-| where Timestamp > datetime("2025-06-16T06:41:24.1068836Z")
-| where ProcessCommandLine has @"/U"
-| where ProcessCommandLine has @"/S"
-| project Timestamp, DeviceName, FileName, FolderPath, ProcessCommandLine, InitiatingProcessCommandLine, InitiatingProcessParentFileName
+SecurityEvent_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and EventID == 4624
+| where not(ipv4_is_private(IpAddress)) and IpAddress !in ("-", "::1", "127.0.0.1", "")
+| where IpAddress != "187.15.135.77"
+| summarize Logons=count() by IpAddress, WorkstationName, LogonType
 ```
-<img width="1435" height="783" alt="1fe6deca-9bc1-4dd5-bd00-1823d7645b4f" src="https://github.com/user-attachments/assets/f7b74394-73f6-4bc8-901a-ec64b1338d88" />
+<img width="1212" alt="image" src="https://i.imgur.com/jALDykI.png" />
 
 
 ### ⏱️ Flag 12 – Lateral Move Timestamp
