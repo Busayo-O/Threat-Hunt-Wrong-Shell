@@ -412,7 +412,7 @@ SecurityEvent_CL
 <img width="1212" alt="image" src="https://i.imgur.com/jFxnmJ6.png" />
 
 
-### 📂 Flag 13 – Sensitive File Access
+### 📂 Flag 13 – Operator Tell
 
 **Objective:**
 Reveal which specific document the attacker targeted on the second host.
