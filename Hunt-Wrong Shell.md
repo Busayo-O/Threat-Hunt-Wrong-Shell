@@ -328,7 +328,7 @@ SecurityEvent_CL
 | summarize FirstLogon=min(OriginalTime), Logons=count() by IpAddress, WorkstationName, LogonType
 | order by FirstLogon asc
 ```
-<img width="1212" alt="image" src="" />
+<img width="1212" alt="image" src="https://i.imgur.com/OL6qZgu.png" />
 
 ### ⏰ Flag 10 – Scheduled Task Execution
 
