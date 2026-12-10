@@ -387,37 +387,29 @@ SecurityEvent_CL
 <img width="1212" alt="image" src="https://i.imgur.com/jALDykI.png" />
 
 
-### ⏱️ Flag 12 – Lateral Move Timestamp
+### ⏱️ Flag 12 – Brute Force Assessment
 
 **Objective:**
-Pinpoint the exact time that lateral movement to the second host occurred.
+Determine whether the attacker got in by guessing or brute-forcing sarah.cole's password.
 
 **What to Hunt:**
-Review command-line executions targeting remote systems using /S and /U, especially via tools like schtasks.exe. Focus on the last known timestamp that initiated remote actions.
+Failed logons (Event ID 4625) for sarah.cole, or from the attacker's IP 187.15.135.77, before the first successful 4624. Password guessing leaves a run of failures before any success.
 
-**Identified Execution Time:**
-
-- Timestamp: 2025-06-17T03:00:49.525038Z
-
-- Remote System Targeted: centralsrvr
-
-- Originating Host: michaelvm
-
-- Process Used: schtasks.exe
+**Identified Activity:**
+The query returns no 4625 events for sarah.cole during or before the window. The attacker's first logon from 187.15.135.77 succeeded immediately, with an NTLM network logon at 10:04:22 UTC from kali, then RDP at 10:04:29.
 
 **Why It Matters:**
-This timestamp marks the last recorded instance of lateral activity from the compromised michaelvm system. It provides a critical anchor point for reconstructing the adversary's timeline, containment actions, and correlation with further compromise events on centralsrvr.
-
+The absence of Event ID 4625 (failed logon) entries rules out brute force and password spraying. The attacker logged in on the first attempt with valid credentials. Combined with the employee's report of a suspicious Netflix-branded email, the most likely credential acquisition method is phishing: the email directed sarah.cole to a credential harvesting page where she entered her work password
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "michaelvm"
-| where Timestamp > datetime("2025-06-16T06:41:24.1068836Z")
-| where ProcessCommandLine has @"/U"
-| where ProcessCommandLine has @"/S"
-| project Timestamp, DeviceName, FileName, FolderPath, ProcessCommandLine, InitiatingProcessCommandLine, InitiatingProcessParentFileName
+SecurityEvent_CL
+| where Computer contains "NL-WS01"
+| where EventID == 4625
+| where Account has "sarah.cole" or IpAddress == "187.15.135.77"
+| summarize Failures=count(), First=min(OriginalTime), Last=max(OriginalTime) by Account
+
 ```
-<img width="1418" height="231" alt="b5c1c5a2-4086-4bd7-acdd-aa32f48c6000" src="https://github.com/user-attachments/assets/89e63654-2a16-405b-b9e6-aa92af7cdd04" />
+<img width="1212" alt="image" src="https://i.imgur.com/jFxnmJ6.png" />
 
 
 ### 📂 Flag 13 – Sensitive File Access
