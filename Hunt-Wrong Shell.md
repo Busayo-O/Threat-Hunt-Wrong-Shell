@@ -330,7 +330,7 @@ SecurityEvent_CL
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/OL6qZgu.png" />
 
-### ⏰ Flag 10 – Scheduled Task Execution
+### ⏰ Flag 10 – Attacker Platform
 
 **Objective:**
 Validate the scheduled task that launches the attacker’s payload.
