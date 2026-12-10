@@ -373,7 +373,7 @@ Two IPs share the WorkstationName DESKTOP-AMOL2RQ:
 84.233.199.115 at 10:01:01 (start of window, likely office network)
 187.14.57.251 at 10:36:32 (end of window, likely home or mobile network)
 
-Neither IP carries the 'kali' identifier. Separating legitimate from malicious sessions in a multi-source environment is a core triage skill. The workstation name provides a reliable pivot when the same account appears from different IPs.
+Neither IP carries the 'kali' identifier. The workstation name provides a reliable pivot when the same account appears from different IPs.
 
 **KQL Query Used:**
 ```
