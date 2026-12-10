@@ -215,62 +215,56 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/rKJ0zm2.png" />
 
 
-### 💾 Flag 6 – Suspicious Payload Deployment
+### 💾 Flag 6 – Execution Timestamp
 
 **Objective:**
-Identify executable payloads dropped in nonstandard or staging directories.
+Determine the exact time the beacon process was created on NL-WS01 which fixes the start of malicious execution on the host and anchors the rest of the timeline..
 
 **What to Hunt:**
-Look for .exe files created in folders like Temp, AppData, or Downloads — especially those with deceptive or business-related names.
+The process creation event for svchost1.exe in SysmonProcess_CL, taking the earliest OriginalTime
 
-**Identified Payload:**
-
-- File Name: ledger_viewer.exe
-
-- Folder Path: C:\Users\Mich34L_id\AppData\Local\Temp\ledger_viewer.exe
-
-- Device: michaelvm
+**Identified Activity:**
+\Users\sarah.cole.NL-WS01\Downloads\svchost1.exe was created at 10:07:52 UTC on 15 Oct 2026 under NL-WS01\sarah.cole, launched by msedge.exe. Its first DNS lookup of egravy.com followed at 10:07:54
 
 **Why It Matters:**
-The executable ledger_viewer.exe appears financial in nature but was deployed into the user’s Temp directory, a common location used for staging malware. The naming suggests an attempt to blend in as a legitimate utility, aligning with pre-execution payload setup.
+The beacon process was created at 10:07:52 UTC, roughly three minutes after the attacker's first logon at 10:04:22. This short gap between access and execution suggests the attacker had the payload ready and knew exactly what to do once connected.
 
 **KQL Query Used:**
 ```
-DeviceFileEvents
-| where DeviceName == "michaelvm"
-| where FileName contains "ledger"
-| where FileName contains "exe"
-| project Timestamp, DeviceName, ActionType, FileName, FolderPath
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 09:30:00) .. datetime(2026-10-15 11:00:00))
+| where Computer contains "NL-WS01"
+| where Image endswith "svchost1.exe"
+| summarize FirstCreated=min(OriginalTime)
+| extend TimeUTC = format_datetime(FirstCreated, "HH:mm:ss")
 ```
 
-<img width="1177" height="90" alt="df258a37-6bd0-40a1-8d68-17c518e7f47a" src="https://github.com/user-attachments/assets/9e786a76-ae6e-4b73-b779-2b85d688c6c0" />
+<img width="1212" alt="image" src="https://i.imgur.com/Djq6Icp.png" />
 
-
-### 📎 Flag 7 – HTA Abuse via LOLBin
+### 📎 Flag 7 – Session Context
 
 **Objective:**
-Detect the execution of HTML Application (.hta) files using trusted Windows tools.
+Find the Windows session ID the beacon runs under, to show whether it's in an interactive user session or a non-interactive one such as session 0
 
 **What to Hunt:**
-Look for execution of mshta.exe pointing to local .hta scripts, particularly those in Temp or AppData directories.
+The svchost1.exe process creation event in SysmonProcess_CL, reading the TerminalSessionId column
 
-**Identified Command**
-"mshta.exe" C:\Users\MICH34~1\AppData\Local\Temp\client_update.hta
+**Identified Activity**
+The process creation row for PID 6468 shows TerminalSessionId = 2, running as NL-WS01\sarah.cole, created at 10:07:52.353 UTC (UtcTime). Session 2 is an interactive user session, not the services session.
 
 **Why It Matters:**
-HTA files can embed VBScript or JavaScript and are executed by mshta.exe, a native Windows binary. This method is frequently used in social engineering attacks to bypass traditional script execution restrictions. In this case, the attacker leveraged a file named client_update.hta located in a Temp folder — a strong signal of malicious intent.
+Session 2 is an interactive user session, not the Session 0 service session where the real svchost.exe operates. Legitimate Windows services launched by services.exe always run in Session 0 under the SYSTEM account.Real svchost.exe service hosts run in session 0, so a svchost-named process in session 2 is a clear masquerading indicator. It also shows the beacon runs inside sarah.cole's logged-in desktop session, so the operator's commands execute with her interactive context
 
-KQL Query Used:
+**KQL Query Used**:
 ```
-DeviceProcessEvents
-| where DeviceName == "michaelvm"
-| where ProcessCommandLine contains "mshta.exe"
-| project Timestamp, DeviceName, ProcessCommandLine
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 09:30:00) .. datetime(2026-10-15 11:00:00))
+| where Computer contains "NL-WS01"
+| where Image endswith "svchost1.exe"
+| project OriginalTime, ProcessId, TerminalSessionId, User, ParentImage
 ```
 
-<img width="894" height="137" alt="fdcd5a52-b6e2-47c3-81b5-35e8ffa1054c" src="https://github.com/user-attachments/assets/69183010-6fa7-4e38-b64d-3829538e7775" />
-
-
+<img width="1212" alt="image" src="https://i.imgur.com/qN9AHwB.png" />
 
 ### 🗂️ Flag 8 – ADS Execution Attempt
 
