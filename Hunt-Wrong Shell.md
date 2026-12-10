@@ -415,48 +415,27 @@ SecurityEvent_CL
 ### 📂 Flag 13 – Operator Tell
 
 **Objective:**
-Reveal which specific document the attacker targeted on the second host.
+Find the first sign that a human is typing commands through the beacon, by spotting a command that isn't native to Windows.
 
 **What to Hunt:**
-Search for access to high-value or confidential documents, particularly those that match known filenames or hashes from previous host compromises.
+cmd.exe children of the beacon in SysmonProcess_CL whose CommandLine starts with a Linux-style listing command, ahead of the Windows equivalent.
 
-**Confirmed Sensitive File Accessed:**
-
-- Filename: QuarterlyCryptoHoldings.docx
-
-- SHA256 Hash: b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98
-
-- Folder Path: C:\Users\centralsrvrID\Documents\BoardMinutes\QuarterlyCryptoHoldings.docx
-
-- Access Type: SensitiveFileRead
-
-- Timestamp: 2025-06-17T22:23:24Z
-
-- Target Host: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+The beacon (svchost1.exe) spawned cmd.exe with /c ls Users\sarah.cole\D... twice at about 12:20 and 12:21 UTC. The operator then retyped it as /c dir Users\sarah.cole\D..., several times through about 12:25
 
 **Why It Matters:**
-The attacker specifically sought the same financial document (QuarterlyCryptoHoldings.docx) that was previously accessed on michaelvm. This continuity strongly implies the adversary had a defined financial motive and confirms lateral access was not opportunistic — it was goal-oriented data theft.
+ls doesn't exist in cmd.exe, so it fails, and the fast switch to dir shows a person correcting a mistake in real time. That's strong evidence of hands-on-keyboard activity by someone used to Linux, consistent with the kali workstation name.
 
 **KQL Queries Used:**
 ```
-DeviceEvents
-| where DeviceName == "centralsrvr"
-| where Timestamp > datetime("2025-06-16T06:41:24.1068836Z")
-| where FileName == "QuarterlyCryptoHoldings.docx"
-| project Timestamp, DeviceName, ActionType, FileName, FolderPath, InitiatingProcessRemoteSessionDeviceName
-
-DeviceFileEvents
-| where DeviceName == "centralsrvr"
-| where Timestamp > datetime("2025-06-16T06:41:24.1068836Z")
-| where FileName == "QuarterlyCryptoHoldings.docx"
-| project Timestamp, DeviceName, FileName, FolderPath, SHA256, InitiatingProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and User has "sarah.cole"
+| where Image has "cmd.exe" and CommandLine has_any ("/c ls", "/c dir")
+| order by OriginalTime asc
+| project OriginalTime, CommandLine, ParentImage
 ```
-<img width="561" height="202" alt="a40dc9b7-1bd7-462b-9c88-a9f4e7d29a5e" src="https://github.com/user-attachments/assets/3ed4ade9-a9c2-4dac-a26d-ef0bdd17955b" />
-
-<img width="788" height="196" alt="f60c94a2-c756-4ba3-8704-27d3ff921ea1" src="https://github.com/user-attachments/assets/0930c33e-4992-4961-beeb-75ce06098167" />
-
+<img width="1212" alt="image" src="https://i.imgur.com/HbFyIuN.png" />
 
 
 ### ☁️ Flag 14 – Data Exfiltration Attempt
