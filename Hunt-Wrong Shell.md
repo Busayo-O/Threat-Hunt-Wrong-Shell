@@ -462,51 +462,34 @@ SysmonProcess_CL
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/jOXsxRm.png" />
 
-### 🌐 Flag 15 – Destination of Exfiltration
+### 🌐 Flag 15 – Escalation Proof
 
 **Objective:**
-Identify the final IP address used for outbound data exfiltration.
+Determine whether either escalation attempt, the group modification or the secedit policy import, actually changed anything on the host
 
 **What to Hunt:**
-Connections to remote IPs associated with unauthorized or public cloud services (e.g., Pastebin, Dropbox, Google Drive), often abused to exfiltrate sensitive data.
+Event ID 4732 (member added to a local group) and 4704 (user right assigned) in SecurityEvent_CL for the attack window.
 
-**Confirmed Exfiltration Endpoint:**
-
-- Remote IP: 104.22.69.199
-
-- Resolved Domain: pastebin.com
-
-- Device: centralsrvr
-
-- Session Origin: MICHA3L
-
-- Timestamp: 2025-06-17T22:23:31Z
+**Identified Activity:**
+The query returned 0 rows. The two attempts were net localgroup administrators sarah.cole /add at 12:16 UTC and secedit /configure ... /areas USER_RIGHTS at 14:01 UTC. Neither produced a 4732 or 4704.
 
 **Why It Matters:**
-The IP 104.22.69.199 is associated with pastebin.com, a common data dump and exfiltration site abused by attackers due to its anonymity and accessibility. This connection marks the final confirmed outbound transmission, likely containing sensitive financial data previously accessed.
+Three escalation attempts, three failures:
 
-This finding validates:
+1. 12:15:35: net localgroups administrator sarah.cole/add (mistyped command)
 
-- The attacker used Pastebin as an exfiltration destination.
+2. 12:16:40: net localgroup administrators sarah.cole /add (correct syntax, insufficient rights)
 
-- The same process that initiated connections to Google Drive and Dropbox (see Flag 14) also ended the operation here.
+3. 14:01:35: secedit /configure (insufficient rights to modify security policy)
 
-- Timeline correlation can help identify full data loss scope and inform incident containment and forensics review.
+The proof is the absence of evidence: no Event ID 4732 (group change) and no Event ID 4704 (rights assignment) appear anywhere in the window. Both queries return empty. The account ran at Medium integrity throughout, and Windows correctly blocked every escalation path.
 
-**KQL Query Used (with IP projection):**
+**KQL Query Used:**
 ```
-DeviceNetworkEvents
-| where DeviceName == "centralsrvr"
-| where Timestamp > datetime("2025-06-16")
-| where RemoteUrl != ""
-| where RemoteIP != ""
-| where InitiatingProcessRemoteSessionDeviceName != ""
-| project Timestamp, DeviceName, RemoteUrl, RemoteIP, InitiatingProcessMD5, InitiatingProcessRemoteSessionDeviceName
+SecurityEvent_CL
+| where Computer contains "NL-WS01"
+| where EventID in (4732, 4704)
 ```
-
-<img width="1193" height="136" alt="1c33beda-2d23-421c-8212-dd1b6f98aaf2" src="https://github.com/user-attachments/assets/83abad89-3ceb-4cfa-b560-d96b8584436c" />
-
-
 
 ### 🧬 Flag 16 – PowerShell Downgrade Detection
 
