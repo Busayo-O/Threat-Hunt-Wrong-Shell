@@ -437,64 +437,30 @@ SysmonProcess_CL
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/HbFyIuN.png" />
 
-
-### ☁️ Flag 14 – Data Exfiltration Attempt
+### ☁️ Flag 14 – Alternative escalation tool
 
 **Objective:**
-Validate that outbound activity occurred, and determine which process was responsible for initiating the exfiltration.
+Identify the alternative tool the operator turned to for privilege escalation once the standard group-modification command failed.
 
 **What to Hunt:**
-Outbound network connections to cloud storage or paste services — particularly with valid InitiatingProcessMD5 values that point to suspicious or newly observed binaries.
+modification attempts such as net localgroup in SysmonProcess_CL, then the next different security-related executable that follows them.
 
-**Confirmed Exfiltration Behavior:**
-
-MD5 Hash: 2e5a8590cf6848968fc23de3fa1e25f1
-
-**Remote URLs Accessed:**
-
-- drive.google.com
-
-- dropbox.com
-
-- www.dropbox.com
-
-- pastebin.com
-
-**Remote Session Origin:** MICHA3L
-
-**Device:** centralsrvr
-
-**Timestamps:**
-
-2025-06-17T22:23:24Z → Google Drive
-
-2025-06-17T22:23:28Z → Dropbox (2 entries)
-
-2025-06-17T22:23:31Z → Pastebin
+**Identified Activity:**
+At 12:16 UTC the operator ran cmd.exe /c net localgroup administrators sarah.cole /add, which failed. At 14:01 UTC they ran secedit /configure /db \Users\sarah.cole\AppData\Local\Temp\cfg.db /cfg \Users\sarah.cole\AppData\Local\Temp\security.inf /areas USER_RIGHTS. The process image is \Windows\System32\SecEdit.exe, started by cmd.exe under the beacon.
 
 **Why It Matters:**
-The repeated outbound traffic to Google Drive, Dropbox, and Pastebin confirms that data was likely exfiltrated using trusted cloud services. The process responsible (based on the matching MD5) was consistently active across multiple destinations in rapid succession — indicating automation or scripted behavior.
-
-This type of behavior is common in attacks involving:
-
-- Command-and-control (C2) over legitimate platforms
-
-- Data exfiltration masquerading as routine cloud traffic
-
-- Anti-detection via encrypted TLS channels
+At 14:01:35, the operator ran secedit /configure, attempting to apply a security configuration database that would grant elevated rights. Like the two net localgroup attempts before it (12:15:35 with a typo, 12:16:40 with correct syntax), this failed because sarah.cole runs at Medium integrity with no administrative rights. The absence of both Event ID 4732 (group membership change) and Event ID 4704 (user rights assignment) confirms none of the three attempts succeeded.
 
 **KQL Query Used:**
 ```
-DeviceNetworkEvents
-| where DeviceName == "centralsrvr"
-| where Timestamp > datetime("2025-06-16")
-| where RemoteUrl != ""
-| where InitiatingProcessRemoteSessionDeviceName != ""
-| project Timestamp, DeviceName, RemoteUrl, InitiatingProcessMD5, InitiatingProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and User has "sarah.cole"
+| where CommandLine has_any ("net localgroup", "secedit")
+| order by OriginalTime asc
+| project OriginalTime, Image, CommandLine, ParentImage
 ```
-
-<img width="1193" height="136" alt="f3440e1b-0787-4bbd-b0df-c9fa53fde588" src="https://github.com/user-attachments/assets/940171b9-78e2-448f-bf9c-e3a0d102d5da" />
-
+<img width="1212" alt="image" src="https://i.imgur.com/jOXsxRm.png" />
 
 ### 🌐 Flag 15 – Destination of Exfiltration
 
