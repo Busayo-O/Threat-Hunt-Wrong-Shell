@@ -649,39 +649,30 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
 
 
-### 🧹 Flag 21 – 
+### 🧹 Flag 21 – Staging assessment
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Determine whether the operator compressed, copied or moved files into a package before exfiltrating them.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Archive utilities (zip, 7z, tar, rar, compress) and copy or move commands in SysmonProcess_CL, plus archive files created in SysmonFileCreate_CL around the exfiltration time.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
-
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+No staging activity appears in the process creation logs. The operator sent passwords.txt (14:02:17 UTC) and vpn-access-notes.txt (14:03:06) directly from where they sat on disk, without compressing, encrypting or consolidating them first
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+No staging activity appears in the process creation logs. The operator sent each file directly from where it sat on disk, without compressing, encrypting, or consolidating them first. This is operationally simpler but less sophisticated: a more disciplined operator would stage files to reduce the number of transfers and avoid leaving access patterns across multiple directories.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine has_any ("zip", "7z", "tar ", "rar", "compress", "Compress-Archive", "copy ", "xcopy", "robocopy", "move ", "makecab")
+| order by OriginalTime asc
+| project OriginalTime, User, Image, CommandLine, ParentImage
 ```
-<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+<img width="1212" alt="image" src="https://i.imgur.com/JcWbPfS.png" />
 
 
 ### 🧹 Flag 17 – Log Clearing Attempt
@@ -716,7 +707,7 @@ DeviceProcessEvents
 | where ProcessCommandLine contains "cl Security"
 | project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
 ```
-<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
 
 ---
 
