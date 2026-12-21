@@ -1,4 +1,4 @@
-<img width="836" height="427" alt="image" src="https://github.com/user-attachments/assets/00039905-6ca0-4cbd-9e0b-336fe67db1a3" /># 🕵️‍♀️ Threat Hunt Report: **Wrong Shell**
+🕵️‍♀️ Threat Hunt Report: **Wrong Shell**
 
 Analyst: Busayo O
 
