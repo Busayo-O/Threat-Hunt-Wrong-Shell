@@ -783,42 +783,31 @@ SysmonRegistryEvent_CL
 <img width="1212" alt="image" src="https://i.imgur.com/8Xnzj3i.png" />
 
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 26 – Naming pattern
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Interpret what the matching names across the persistence artifacts say about how the operator works.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+The names the operator chose for each persistence artifact, to see whether they share a theme: the folder, the subfolder, the executable and the registry value.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
-
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+Four names carry the same image theme: the Pictures folder, the picture-loader subfolder (created by mkdir at 15:17:05 UTC), imageloader.exe (15:17:39) and the image Run value (15:19:16). The operator also deleted an earlier, less fitting name, sishelper.exe, before settling on these
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+The naming is unambiguously deliberate. It's a form of environmental blending: each name was chosen to look plausible within the context of a Pictures folder, so a cursory review of the directory or the registry might pass over these entries as legitimate image-management software. Because plausible names defeat casual inspection, detection has to rest on behaviour instead: who created the file (a beacon-parented process), where it runs from (a media folder), and who wrote the Run key (reg.exe).
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonFileCreate_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 16:00:00))
+| where Computer contains "NL-WS01" and Image has "svchost1"
+| project OriginalTime, TargetFilename
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/yOnjhSA.png" />
 
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 27 – 
 
 **Objective:**
 Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
