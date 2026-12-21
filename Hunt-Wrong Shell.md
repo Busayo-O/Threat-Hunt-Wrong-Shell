@@ -807,7 +807,106 @@ SysmonFileCreate_CL
 <img width="1212" alt="image" src="https://i.imgur.com/yOnjhSA.png" />
 
 
-### 🧹 Flag 27 – 
+### 🧹 Flag 27 – Lateral movement
+
+**Objective:**
+Determine whether the attacker tried to move from NL-WS01 to other internal machines.
+
+**What to Hunt:**
+Outbound connections from the beacon in SysmonNetwork_CL, flagging destinations in private ranges (10.x, 172.16-31.x, 192.168.x), especially on ports 445, 3389, 5985/5986, 135 and 22
+
+**Identified Activity:**
+All connections from PID 6468 went to the two external C2 addresses, 5.182.33.151 and 185.196.9.213, on port 80. No private-range destinations appear in the Sysmon network logs, and no scanning pattern or SMB, RDP or WinRM traffic shows up.
+
+**Why It Matters:**
+This is a significant finding for scoping: the compromise is contained to a single workstation. The attacker did not pivot to other machines, likely because they lacked administrative credentials after all three escalation attempts failed(net localgroup, the localgroups typo, and secedit).
+
+**KQL Query Used:**
+```
+SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and Image endswith "svchost1.exe"
+| extend Internal = ipv4_is_private(DestinationIp)
+| summarize Connections=count() by DestinationIp, DestinationPort, Internal
+```
+<img width="1212" alt="image" src="https://i.imgur.com/mdeTGV8.png" />
+
+
+### 🧹 Flag 28 – Root cause
+
+**Objective:**
+Identify the internet-reachable remote access service that let the attacker log in with a valid account.
+
+**What to Hunt:**
+Successful external logons (Event ID 4624) in SecurityEvent_CL, reading the LogonType. Type 10 is Remote Desktop. Then check for failed logons (4625) that would indicate guessing.
+
+**Identified Activity:**
+At 10:04:22 UTC, 187.15.135.77 made an NTLM network logon (type 3) from kali, then at 10:04:29 a type 10 logon to NL-WS01. No 4625 failures exist for sarah.cole. The attacker authenticated with valid credentials on the first attempt, over RDP.
+The attacker logged in from 187.15.135.77 (external) at 10:04:22 UTC using sarah.cole's credentials, over RDP. The credentials were probably obtained through the Netflix-branded phishing email. The failure has two parts:
+
+Infrastructure: RDP accessible from the internet without a VPN or gateway.
+Credential: an employee password compromised, probably through phishing, and usable for work RDP access.
+
+**Why It Matters:**
+The root cause is RDP exposed to the internet. The attacker logged in from 187.15.135.77 (an external IP) using sarah.cole's credentials obtained through a phishing email. The two-part failure is:
+
+1. Infrastructure: RDP accessible from the internet without VPN or gateway
+
+2. Credential: employee password compromised through phishing and reused for work RDP access
+
+Remediation priorities:
+
+Remove direct internet RDP access, place it behind a VPN or Remote Desktop Gateway with MFA
+Reset sarah.cole's credentials across all services
+Enforce unique passwords and MFA for remote access
+
+**KQL Query Used:**
+```
+SecurityEvent_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and EventID == 4624 and IpAddress == "187.15.135.77"
+| project OriginalTime, LogonType, WorkstationName, AuthenticationPackageName
+| order by OriginalTime asc
+```
+<img width="1212" alt="image" src="https://i.imgur.com/TneSIPx.png" />
+
+
+### 🧹 Flag 29 – Threat status
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Identified Activity:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
+### 🧹 Flag 30 – Priority Remediation
 
 **Objective:**
 Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
@@ -840,7 +939,6 @@ DeviceProcessEvents
 | project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
-
 
 
 
