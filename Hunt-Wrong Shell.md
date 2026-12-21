@@ -550,110 +550,106 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/OofGlfJ.png" />
 
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 18 – Legitimate access
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Find when the legitimate user first opened the credential file, to separate normal use from the attacker's access
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Every process that referenced passwords.txt in SysmonProcess_CL, in time order. The first row should be the user's own launch, with a normal parent such as explorer.exe, before the beacon's activity
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
-
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+Identified Activity: At 10:01:54 UTC, sarah.cole opened passwords.txt in notepad.exe with explorer.exe as the parent. The attacker's access came later, at 14:01:10 (type) and 14:02:17 (download), through the beacon's command chain.
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+At 10:01:54, sarah.cole opened passwords.txt in Notepad from explorer.exe. This is three minutes before the attacker's first logon at 10:04:22 and is clearly legitimate user activity: the parent process is explorer.exe (the desktop shell), not the beacon's command chain.
+
+Distinguishing legitimate from malicious access to the same file is a critical triage skill. The process chain separates them cleanly:
+
+Legitimate: explorer.exe -> notepad.exe (user double-clicked the file)
+Malicious: svchost1.exe -> cmd.exe -> type command (beacon operator reading it).
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine has "passwords.txt"
+| order by OriginalTime asc
+| extend TimeUTC = format_datetime(OriginalTime, "HH:mm:ss")
+| project TimeUTC, User, Image, CommandLine, ParentImage
 ```
-<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+<img width="1212" alt="image" src="https://i.imgur.com/oejyLWr.png" />
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 19 – Exfiltration command
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Identify the C2 framework's built-in command used to transfer files from the victim machine to the attacker.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Process creation events in SysmonProcess_CL whose CommandLine contains a non-Windows command verb, with the beacon as the parent.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+**Identified Activity:** 
+Two download commands ran through the beacon:
 
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+14:02:17 UTC: download \Users\sarah.cole\Documents\passwords.txt
+14:03:06 UTC: download \Users\sarah.cole\Documents\projects\vpn-access-notes.txt
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+WHY THIS MATTERS
+The Havoc C2 framework's 'download' command transfers files from the compromised host to the operator's machine. Two download commands appear in the logs:
+
+14:02:17: download passwords.txt
+14:03:06: download vpn-access-notes.txt
+
+The naming convention is from the attacker's perspective: 'download' means pulling a file from the victim, while 'upload' means pushing a file to the victim (as seen later with the persistence payload).
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine contains "download"
+| order by OriginalTime asc
+| extend TimeUTC = format_datetime(OriginalTime, "HH:mm:ss")
+| project TimeUTC, CommandLine, ParentImage
 ```
-<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+<img width="1212" alt="image" src="https://i.imgur.com/Hjspvo8.png" />
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 20 – Exfiltrated files
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Name the two files that left NL-WS01 through the C2 channel.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Every download command in SysmonProcess_CL with the beacon as the parent, reading the file path at the end of each command line.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
-
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+passwords.txt at 14:02:17 UTC and vpn-access-notes.txt at 14:03:06 UTC, both pulled with Havoc's download command. Client-Contacts.csv and Board-Meeting-Oct2026.docx were only viewed
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+Two files were exfiltrated:
+
+1. passwords.txt (14:02:17) containing stored credentials
+
+2. vpn-access-notes.txt (14:03:06) containing VPN configuration or access details
+
+Both files represent high-value targets: stolen credentials enable account takeover, and VPN access details could provide the attacker with a second entry point into the corporate network, bypassing the now-identified RDP exposure.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine contains "download"
+| order by OriginalTime asc
+| extend TimeUTC = format_datetime(OriginalTime, "HH:mm:ss")
+| project TimeUTC, CommandLine, ParentImage
 ```
-<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
 
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 21 – 
 
 **Objective:**
 Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
