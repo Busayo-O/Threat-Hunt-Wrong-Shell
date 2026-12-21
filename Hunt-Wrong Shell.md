@@ -698,39 +698,30 @@ SysmonRegistryEvent_CL
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/rbUOFjI.png" />
 
-### 🧹 Flag 23 – 
+### 🧹 Flag 23 – Hiding directory
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Identify the new subdirectory the operator created to hold the persistent beacon.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+A directory-creation command in SysmonProcess_CL that names the folder, then the first file written into it in SysmonFileCreate_CL.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
-
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+**Identified Activity:**
+At 15:17:05 UTC the operator ran mkdir \Users\sarah.cole.NL-WS01\Pictures\picture-loader. About 34 seconds later, at 15:17:39, imageloader.exe was created in the new folder, and the image Run key followed at 15:19:16
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+The operator created the folder at 15:17:05 with an explicit mkdir command: mkdir \Users\sarah.cole.NL-WS01\Pictures\picture-loader
+Placing the beacon inside Pictures/picture-loader creates a plausible cover story: 'imageloader.exe' in a 'picture-loader' subfolder of Pictures looks like a legitimate image processing utility.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 16:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine contains "mkdir"
+| project OriginalTime, CommandLine, ParentImage
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/wDyFHxJ.png" />
 
 
 ### 🧹 Flag 24 – 
