@@ -675,6 +675,99 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/JcWbPfS.png" />
 
 
+### 🧹 Flag 22 – Persistent beacon
+
+**Objective:**
+Identify the filename the operator gave the second, persistent copy of the beacon.
+
+**What to Hunt:**
+Files created by the beacon in SysmonFileCreate_CL, then the Run-key write in SysmonRegistryEvent_CL that points to one of them.
+
+**Identified Activity:**
+\Users\sarah.cole.NL-WS01\Pictures\picture-loader\imageloader.exe was created by svchost1.exe at 15:17:39 UTC. A Run value named image pointing to it was set by reg.exe at 15:19:16
+
+**Why It Matters:**
+The persistent beacon was created at 15:17:39 as imageloader.exe inside a newly created subdirectory. The name was chosen to blend with the Pictures folder: 'imageloader' suggests a legitimate image processing or thumbnail generation utility.
+
+**KQL Query Used:**
+```
+SysmonRegistryEvent_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and TargetObject has "CurrentVersion\\Run"
+| project OriginalTime, Image, TargetObject, Details
+```
+<img width="1212" alt="image" src="https://i.imgur.com/rbUOFjI.png" />
+
+### 🧹 Flag 23 – 
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
+### 🧹 Flag 24 – 
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
 ### 🧹 Flag 17 – Log Clearing Attempt
 
 **Objective:**
@@ -708,6 +801,91 @@ DeviceProcessEvents
 | project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
 ```
 <img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 ---
 
