@@ -491,44 +491,166 @@ SecurityEvent_CL
 | where EventID in (4732, 4704)
 ```
 
-### 🧬 Flag 16 – PowerShell Downgrade Detection
+### 🧬 Flag 16 – Operator Method
 
 **Objective:**
-Detect the use of PowerShell version downgrade flags (-Version 2), often used to evade logging mechanisms like AMSI and Script Block Logging.
+Decide whether the attack is hands-on-keyboard activity or an automated script, based on the operator's mistakes.
 
 **What to Hunt:**
-Command-line execution of powershell.exe with the -Version 2 parameter, which forces the session into legacy compatibility mode and bypasses modern security instrumentation.
+Commands run through the beacon in SysmonProcess_CL, looking for wrong-OS commands, typos, retries and changes of approach
 
-**Confirmed Downgrade Attempt:**
+**Identified Activity**
+The operator typed ls on Windows, then switched to dir. A group-modification command contained the typo localgroups. After the group commands failed, they moved from net to secedit /configure.
 
-- Timestamp: 2025-06-18T10:52:59.0847063Z
+**Why It Matters:**
+Three indicators confirm hands-on-keyboard operation:
+
+1. Platform confusion: 'ls' is a Linux command, not available on Windows
+
+2. Typographical error: 'localgroups' instead of 'localgroup'
+
+3. Adaptive behaviour: switching from ls to dir, escalating from net to secedit after failure.
+
+**KQL Query Used:**
+```
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine has "localgroups"
+| project OriginalTime, User, Image, CommandLine, ParentImage
+| order by OriginalTime asc
+```
+
+<img width="1212" alt="image" src="https://i.imgur.com/oO6KA8A.png" />
+
+
+### 🧹 Flag 17 – Credential File
+
+**Objective:**
+The operator accesses a file containing stored credentials on the workstation. What is the filename?
+
+**What to Hunt:**
+File-reading commands such as type run through the beacon in SysmonProcess_CL, against user document paths, and file names that suggest stored credentials.
+
+**Identified Activity:**
+passwords.txt in \Users\sarah.cole\Documents\ was displayed with cmd /c type at 14:01:10 UTC, then taken with the Havoc download command at 14:02:17 UTC, both with the beacon (svchost1.exe) as the parent
+
+**Why It Matters:**
+The file passwords.txt sat in sarah.cole's Documents folder, containing stored credentials in plaintext. The operator displayed it with a type command at 14:01:10 and then used the Havoc download command to exfiltrate it at 14:02:17. Storing credentials in plaintext files is a common user behaviour that creates immediate value for any attacker who reaches a workstation.
+
+**KQL Query Used:**
+```
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and User has "sarah.cole"
+| where CommandLine has "type "
+| order by OriginalTime asc
+| project OriginalTime, CommandLine, ParentImage
+```
+<img width="1212" alt="image" src="https://i.imgur.com/OofGlfJ.png" />
+
+
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
 
 - Device: centralsrvr
-
-- Command Line: powershell.exe -Version 2 -NoProfile -ExecutionPolicy Bypass -NoExit
 
 - Remote Session Origin: MICHA3L
 
 **Why It Matters:**
-PowerShell v2 lacks critical security features such as:
-
-- Script Block Logging
-
-- AMSI Integration
-
-- Module Logging
-
-This downgrade attempt is a clear evasion tactic, often used in advanced persistent threat (APT) operations and red team simulations. Its presence strongly suggests an effort to avoid detection during payload execution or lateral scripting.
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
 
 **KQL Query Used:**
 ```
 DeviceProcessEvents
 | where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "-Version 2"
-| project Timestamp, DeviceName, ProcessCommandLine, ProcessRemoteSessionDeviceName
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
 ```
+<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
 
-<img width="700" height="138" alt="53744d85-908b-4392-8d19-a888e73a762b" src="https://github.com/user-attachments/assets/161779b7-258d-49ab-9f29-4f7edb2ec349" />
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
+
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
 
 
 ### 🧹 Flag 17 – Log Clearing Attempt
@@ -566,6 +688,39 @@ DeviceProcessEvents
 <img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
 
 
+### 🧹 Flag 17 – Log Clearing Attempt
+
+**Objective:**
+Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+
+**What to Hunt:**
+Look for execution of: wevtutil cl Security
+
+This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+
+**Confirmed Log Wipe Action:**
+
+- Process: wevtutil.exe
+
+- Command Line: wevtutil.exe cl Security
+
+- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
+
+- Device: centralsrvr
+
+- Remote Session Origin: MICHA3L
+
+**Why It Matters:**
+Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+
+**KQL Query Used:**
+```
+DeviceProcessEvents
+| where DeviceName == "centralsrvr"
+| where ProcessCommandLine contains "cl Security"
+| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+```
+<img width="436" height="195" alt="703a42c4-90d7-4cde-a55b-afff1197e0c2" src="https://github.com/user-attachments/assets/5ef30f00-e5d1-4758-a0c7-1320f34454ca" />
 
 ---
 
