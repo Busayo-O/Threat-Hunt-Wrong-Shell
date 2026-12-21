@@ -1,4 +1,4 @@
-# 🕵️‍♀️ Threat Hunt Report: **Wrong Shell**
+<img width="836" height="427" alt="image" src="https://github.com/user-attachments/assets/00039905-6ca0-4cbd-9e0b-336fe67db1a3" /># 🕵️‍♀️ Threat Hunt Report: **Wrong Shell**
 
 Analyst: Busayo O
 
@@ -874,71 +874,75 @@ SecurityEvent_CL
 ### 🧹 Flag 29 – Threat status
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Decide whether the intrusion has been stopped by the end of the hunt window
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
-
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+The beacon's most recent connection per destination in SysmonNetwork_CL, the Run-key entry, and any response actions in the logs.
 
 **Identified Activity:**
+The threat is not contained at the close of the window:
 
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+C2 channel: active, with the last connection near the end of the window at about 16:46 UTC with svchost1.exe still connecting to 5.182.33.151  .
+Persistence: the image Run key is still set, pointing to imageloader.exe.
+Credentials: sarah.cole's password is still valid and not reset( Nothing in the logs shows isolation, process termination, removal of the persistence or credential resets).
+RDP: still exposed to the internet.
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+Two independent footholds remain: the running beacon, and the Run key that restarts it at sarah.cole's next logon. Killing only the live process would not end the intrusion, because the persistence would bring it back, and removing only the registry value would leave the active beacon. Containment needs both, plus the exposure that started it. Immediate response actions required:
+
+Isolate NL-WS01 from the network.
+Remove the Run key and delete both beacon copies (svchost1.exe and imageloader.exe).
+Delete the image Run value and the picture-loader folder.
+Block the C2 domain egravy.com and the IPs at the perimeter(Block 5.182.33.151, 185.196.9.213, egravy.com and 187.15.135.77)
+Reset sarah.cole's credentials across all services, and rotate everything in passwords.txt and the VPN access in vpn-access-notes.txt.
+Close direct internet RDP access(Put RDP behind a VPN or gateway with MFA)
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and Image endswith "svchost1.exe"
+| summarize LastSeen=max(OriginalTime), Connections=count() by DestinationIp
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/s2u0HSo.png" />
 
 
 ### 🧹 Flag 30 – Priority Remediation
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Identify the single change to the host that would immediately break the operator's registry persistence
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+The Run-key write in SysmonRegistryEvent_CL, to get the exact key path and value name, since removing that entry removes the autostart.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+**Activity Identified:**
 
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+At 15:19:16 UTC, reg.exe set HKU\S-1-5-21-3266493906-2664007299-890071716-1000\Software\Microsoft\Windows\CurrentVersion\Run\image to \Users\sarah.cole.NL-WS01\Pictures\picture-loader\imageloader.exe. This is the only persistence mechanism in the logs. The fix to delete it:
+reg delete "HKU\S-1-5-21-3266493906-2664007299-890071716-1000\Software\Microsoft\Windows\CurrentVersion\Run" /v image /f
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+The immediate remediation is to delete the registry value(Delete the image Run registry value):
+
+reg delete "HKU\S-1-5-21-3266493906-2664007299-890071716-1000\Software\Microsoft\Windows\CurrentVersion\Run" /v image /f
+
+This prevents imageloader.exe from launching at logon, but it's a first-response action, not full remediation. However, the beacon file itself (imageloader.exe in Pictures\picture-loader) must also be removed, along with the original svchost1.exe in Downloads, to fully clean the host. (Without the Run value, Windows has nothing to launch at logon, so imageloader.exe won't start again after a logoff or reboot. This only breaks persistence. The running svchost1.exe beacon keeps going until it's killed, and the files remain on disk, so isolate the host and end both processes as well. Deleting imageloader.exe would also stop the key from working, but the registry value is the cleaner single change, and the file should be removed afterwards)
+
+This is a first-response action, not full remediation. Complete incident response includes:
+
+Network isolation
+A Full disk forensic image, taken before cleanup so the evidence is preserved
+A Credential reset for sarah.cole.
+A Review of all files accessed (passwords.txt, vpn-access-notes.txt) for downstream exposure
+A Perimeter block for egravy.com, 185.196.9.213 and 5.182.33.151
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonRegistryEvent_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and TargetObject has "CurrentVersion\\Run"
+| project OriginalTime, Image, TargetObject, Details
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/AbtWluV.png" />
 
 
 
