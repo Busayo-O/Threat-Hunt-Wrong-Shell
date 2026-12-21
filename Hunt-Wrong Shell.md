@@ -724,42 +724,38 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/wDyFHxJ.png" />
 
 
-### 🧹 Flag 24 – 
+### 🧹 Flag 24 – Cleanup evidence
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Identify the intermediate file the operator deleted before deploying the final persistent copy.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Delete commands in SysmonProcess_CL with the beacon as the parent, matched against files created earlier in SysmonFileCreate_CL
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+**Identified Activity:**
 
-**Confirmed Log Wipe Action:**
+The persistence workflow had three steps:
 
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+Upload: svchost.exe was copied to \Pictures\sishelper.exe (15:15:19 UTC), from a Havoc upload command that targeted AppData but landed in Pictures.
+Delete: sishelper.exe was removed with del /f /q (15:15:54).
+Redeploy: a new copy was placed in the dedicated picture-loader subfolder under a theme-matching name, imageloader.exe (15:17:39)
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+The rename and relocation suggest the operator decided 'sishelper.exe' was not convincing enough and chose a name that better matched the Pictures folder context.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonProcess_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 16:00:00))
+| where Computer contains "NL-WS01"
+| where CommandLine has_any ("del ", "erase", "Remove-Item", "sishelper")
+| order by OriginalTime asc
+| project OriginalTime, CommandLine, ParentImage
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/QxM6ahi.png" />
 
 
-### 🧹 Flag 17 – Log Clearing Attempt
+### 🧹 Flag 25 – 
 
 **Objective:**
 Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
