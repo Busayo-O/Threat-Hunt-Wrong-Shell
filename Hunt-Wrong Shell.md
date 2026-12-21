@@ -755,39 +755,32 @@ SysmonProcess_CL
 <img width="1212" alt="image" src="https://i.imgur.com/QxM6ahi.png" />
 
 
-### 🧹 Flag 25 – 
+### 🧹 Flag 25 – Registry value
 
 **Objective:**
-Detect if the attacker attempted to clear system logs to destroy forensic evidence and cover their tracks.
+Identify the registry value name the operator set under the Run key so the beacon starts automatically at the next logon.
 
 **What to Hunt:**
-Look for execution of: wevtutil cl Security
+Writes to the CurrentVersion\Run key in SysmonRegistryEvent_CL, reading the value name from the end of TargetObject and the data from Details.
 
-This command clears the Security Event Log, which contains crucial evidence such as logon events, privilege escalations, and policy changes.
+**Identified Activity:**
+At 15:19:16 UTC the operator wrote a registry value:
 
-**Confirmed Log Wipe Action:**
-
-- Process: wevtutil.exe
-
-- Command Line: wevtutil.exe cl Security
-
-- Process Creation Timestamp: 2025-06-18T10:52:33.3030998Z
-
-- Device: centralsrvr
-
-- Remote Session Origin: MICHA3L
+Key: HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+Value: image
+Data: \Users\sarah.cole.NL-WS01\Pictures\picture-loader\imageloader.exe
 
 **Why It Matters:**
-Clearing logs is an overt attempt to erase visibility into prior attacker activity. It’s often the last move before exfiltration or attacker exit, especially in hands-on-keyboard intrusions. This event signals a shift from persistence to cleanup and departure, and it must be treated as an urgent containment and recovery milestone.
+Windows launches every entry in a user's Run key at logon, so imageloader.exe starts again whenever sarah.cole signs in, with no admin rights needed because the key sits in her own hive. The name image continues the image theme and looks like a harmless viewer component. Deleting this single value breaks the persistence, though the running svchost1.exe and the files on disk still need to be removed.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where DeviceName == "centralsrvr"
-| where ProcessCommandLine contains "cl Security"
-| project Timestamp, DeviceName, FileName, ProcessCommandLine, ProcessCreationTime, ProcessRemoteSessionDeviceName
+SysmonRegistryEvent_CL
+| where OriginalTime between (datetime(2026-10-15 15:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01" and TargetObject has "CurrentVersion\\Run"
+| project OriginalTime, Image, EventType, TargetObject, Details
 ```
-<img width="1212" alt="image" src="https://i.imgur.com/UZr8ZAI.png" />
+<img width="1212" alt="image" src="https://i.imgur.com/8Xnzj3i.png" />
 
 
 ### 🧹 Flag 17 – Log Clearing Attempt
