@@ -69,21 +69,19 @@ The primary objective was to reconstruct the adversary's activities and provide 
 Determine where to begin hunting based on provided indicators.
 
 **Intel Given:**
-- Activity duration: 2–3 days
-
-- Executables ran from the Temp directory
-
-- Timeframe centers around June 15, 2025
+- Alert: unusual outbound HTTP traffic from a workstation to an unfamiliar domain
+- A Netflix-branded phishing email reported by the user (sarah.cole)
+- Timeframe centers around 15 October 2026, 10:00-17:00 UTC
 
 **Identified System:**
-michaelvm
+NL-WS01
 
 **Reasoning:**
-Using the provided telemetry, michaelvm showed process execution from the Temp folder and matched the 2–3 day window:
+Using the provided telemetry, NL-WS01 showed repeated outbound connections from a process running out of the user's Downloads folder, and its activity matched the hunt window:
 
-- First seen: 2025-06-14 15:38:45
+- First seen: 2026-10-15 10:07:52 (beacon process created)
 
-- Last seen: 2025-06-16 15:03:01
+- Last seen: 2026-10-15 16:46:33 (last C2 connection)
 
 This aligns with the operational timeline in question.
 
