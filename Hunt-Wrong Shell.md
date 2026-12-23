@@ -51,13 +51,13 @@ The primary objective was to reconstruct the adversary's activities and provide 
 | **21** | Persistent beacon filename | `imageloader.exe` |
 | **22** | Hiding directory | `picture-loader (mkdir at 2026-10-15T15:17:05Z)` |
 | **23** | Deleted intermediate file | `sishelper.exe (del /f /q at 2026-10-15T15:15:54Z)` |
-| **24** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
-| **25** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
-| **26** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
-| **27** | Final exfil destination IP | `104.22.69.199` |
-| **28** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
-| **29** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
-| **30** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
+| **24** | Registry Run value name | `image` |
+| **25** | Registry autorun path | `HKEY_CURRENT_USER\S-1-5-21-3266493906-2664007299-890071716-1000\Software\Microsoft\Windows\CurrentVersion\Run` |
+| **26** | Naming pattern assessment | `Deliberate` |
+| **27** | Lateral movement attempted | `No (only the two external C2 IPs)` |
+| **28** | Root cause: exposed service | `RDP` |
+| **29** | Threat contained at window close | `No (last C2 connection 2026-10-15T16:46:33Z)` |
+| **30** | Single change to break persistence | `Delete the image value from the Run key` |
 
 
 ---
