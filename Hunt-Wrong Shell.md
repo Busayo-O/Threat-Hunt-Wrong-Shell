@@ -41,28 +41,23 @@ The primary objective was to reconstruct the adversary's activities and provide 
 | **11** | Brute force used? | `No (no 4625 events)` |
 | **12** | Wrong-OS command | `ls` |
 | **13** | Alternative escalation tool| `secedit.exe (secedit /configure /db \Users\sarah.cole\AppData\Local\Temp\cfg.db /cfg \Users\sarah.cole\AppData\Local\Temp\security.inf /areas USER_RIGHTS)` |
-| **14** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
-| **15** | Final exfil destination IP | `104.22.69.199` |
-| **16** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
-| **17** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
-| **12** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
-| **13** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
-| **14** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
-| **15** | Final exfil destination IP | `104.22.69.199` |
-| **16** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
-| **17** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
-| **12** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
-| **13** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
-| **14** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
-| **15** | Final exfil destination IP | `104.22.69.199` |
-| **16** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
-| **17** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
-| **12** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
-| **13** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
-| **14** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
-| **15** | Final exfil destination IP | `104.22.69.199` |
-| **16** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
-| **17** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
+| **14** | Privilege escalation succeeded | `No (no 4732 or 4704 events)` |
+| **15** | Human or automated | `Human typing live` |
+| **16** | Credential file | `passwords.txt` |
+| **17** | Legitimate first open of credential file | `10:01:54 UTC (notepad.exe via explorer.exe)` |
+| **18** | Exfiltration command	 | `download` |
+| **19** | Files exfiltrated | `passwords.txt (2026-10-15T14:02:17Z), vpn-access-notes.txt (2026-10-15T14:03:06Z)` |
+| **20** | Staging performed | `No` |
+| **21** | Persistent beacon filename | `imageloader.exe` |
+| **22** | Hiding directory | `picture-loader (mkdir at 2026-10-15T15:17:05Z)` |
+| **23** | Deleted intermediate file | `sishelper.exe (del /f /q at 2026-10-15T15:15:54Z)` |
+| **24** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
+| **25** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
+| **26** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
+| **27** | Final exfil destination IP | `104.22.69.199` |
+| **28** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
+| **29** | Log clearing timestamp | `2025-06-18T10:52:33.3030998Z` |
+| **30** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
 
 
 ---
