@@ -1003,24 +1003,6 @@ SysmonRegistryEvent_CL
 
 ---
 
-## 💠 Diamond Model Summary
-
-| **Feature**        | **Details**                                                                                                                                                                                                                              |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Adversary**      | - Likely a hands-on-keyboard threat actor or red team simulation using stealthy, multi-stage execution.<br>- Demonstrated knowledge of LOLBins, evasion tactics, and lateral movement.                                                   |
-| **Infrastructure** | - External command & control via cloud services: `drive.google.com`, `dropbox.com`, `pastebin.com`, `104.22.69.199`.<br>- Delivery and execution through living-off-the-land binaries (`bitsadmin.exe`, `mshta.exe`, `wevtutil.exe`).    |
-| **Capability**     | - PowerShell scripts with execution policy bypass and version downgrade for AMSI evasion.<br>- Recon tools (`net group`), ADS payloads, scheduled tasks, and registry persistence.<br>- Data exfiltration over alternative web channels. |
-| **Victim**         | - Initial: `michaelvm` (entry point)<br>- Lateral: `centralsrvr`<br>- Targeted files: `QuarterlyCryptoHoldings.docx` on both machines<br>- Sensitive folder paths and scheduled tasks abused for persistence and access.                 |
----
-## 💡 Key Relationships:
-- Adversary used capability (PowerShell, LOLBins, recon, persistence) on victim (michaelvm, then centralsrvr)
-
-- Adversary leveraged infrastructure (public cloud services + native tools) to exfiltrate data
-
-- Capability enabled movement from initial compromise to expansion and cleanup
-
----
-
 ## ✅ Conclusion
 
 The Wrong Shell threat scenario exposed a hands-on-keyboard intrusion that began with stolen credentials and internet-exposed RDP and ended in the theft of credential files. The adversary used a Havoc C2 beacon disguised as svchost1.exe, native Windows tools (cmd.exe, reg.exe, secedit.exe), and image-themed names to blend in. They tried twice to gain administrator rights, failed, and fell back on user-level persistence through a registry Run key. The operator's own mistakes, a Linux ls on Windows and a localgroups typo, showed that a person was typing live from a Kali host.
