@@ -35,12 +35,12 @@ The primary objective was to reconstruct the adversary's activities and provide 
 | **5** | Delivering application | `"msedge.exe (\Program Files (x86)\Microsoft\Edge\Application\msedge.exe)"` |
 | **6** | Beacon creation time | `2026-10-15T10:07:52.353Z` |
 | **7** |Beacon session ID | `"2"` |
-| **8** | SHA1 of ADS payload | `801262e122db6a2e758962896f260b55bbd0136a` |
-| **9** | Registry autorun path | `HKEY_CURRENT_USER\S-1-5-21-2654874317-2279753822-948688439-500\SOFTWARE\Microsoft\Windows\CurrentVersion\Run` |
-| **10** | Scheduled task name | `MarketHarvestJob` |
-| **11** | Lateral movement target | `centralsrvr` |
-| **12** | Lateral movement timestamp | `2025-06-17T03:00:49.525038Z` |
-| **13** | Targeted file hash (SHA256) | `b4f3a56312dd19064ca89756d96c6e47ca94ce021e36f818224e221754129e98` |
+| **8** | Attacker source IP | `187.15.135.77` |
+| **9** | Attacker WorkstationName | `kali` |
+| **10** | Legitimate sessions' WorkstationName | `DESKTOP-AMOL2RQ` |
+| **11** | Brute force used? | `No (no 4625 events)` |
+| **12** | Wrong-OS command | `ls` |
+| **13** | Alternative escalation tool| `secedit.exe (secedit /configure /db \Users\sarah.cole\AppData\Local\Temp\cfg.db /cfg \Users\sarah.cole\AppData\Local\Temp\security.inf /areas USER_RIGHTS)` |
 | **14** | Exfiltration process MD5 | `2e5a8590cf6848968fc23de3fa1e25f1` |
 | **15** | Final exfil destination IP | `104.22.69.199` |
 | **16** | PowerShell downgrade timestamp | `2025-06-18T10:52:59.0847063Z` |
