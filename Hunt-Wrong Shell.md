@@ -992,14 +992,13 @@ SysmonRegistryEvent_CL
 | **Valid Account Abuse**           | Initial Access(TA0001), Persistence (TA003), Privilege Escalation(TA0004), Defense Evasion(TA0005)| T1078 – Valid Accounts      | Abuse of legitimate account credentials to gain or maintain unauthorized access.               |
 | **File and Directory Discovery** | Discovery (TA0007)              | T1083- File and Directory Discovery  | Enumeration of files and directories to identify potentially sensitive information   |
 | **Account Manipulation**          | Persistence (TA0003) , Privilege Escalation(TA0004)            | T1098 – Account Manipulation  | Modification of existing accounts or permissions to maintain or elevate access.                   |
-| **ADS DLL Drop**                     | Defense Evasion (TA0005)        | T1564.004 – Hidden Files and Directories: ADS           | DLL (`investor_report.dll`) mimicked hidden stream behavior         |
-| **Registry Persistence**             | Persistence (TA0003)            | T1547.001 – Registry Run Keys                           | Added `WalletUpdater` entry to HKCU autorun                         |
-| **Scheduled Task Creation**          | Persistence (TA0003), Execution | T1053.005 – Scheduled Task/Job: Scheduled Task          | `MarketHarvestJob` created for logon persistence                    |
-| **Lateral Movement via schtasks**    | Lateral Movement (TA0008)       | T1021.003 – Remote Services: Windows Admin Shares       | schtasks used with `/S` to pivot to `centralsrvr`                   |
-| **Remote Document Access**           | Collection (TA0009)             | T1213 – Data from Information Repositories              | Remote access to same financial doc from second host                |
-| **Exfiltration to Pastebin/Cloud**   | Exfiltration (TA0010)           | T1048.003 – Exfiltration Over Alternative Protocol      | Exfil to Google Drive, Dropbox, Pastebin                            |
-| **PowerShell Downgrade**             | Defense Evasion (TA0005)        | T1059.001 + T1562.001 – Input Capture + Disable Logging | Downgrade to PowerShell v2 to evade modern logging                  |
-| **Log Clearing**                     | Defense Evasion (TA0005)        | T1070.001 – Clear Windows Event Logs                    | `wevtutil.exe cl Security` used prior to exit                       |
+| **Windows Command Shell Execution**                     | Execution (TA0002)        | T1059.003 – Windows Command Shell          | use of the Windows command shell to execute commands on the targeted system.  |
+| **Credential Discovery in Files**             | Credential Access (TA0006)            | T1552.001 – Unsecured Credentials: Credentials in Files                          | Identification of credentials stored insecurely within files.                         |
+| **Data Exfiltration via C2**          |Exfiltration (TA0010)| T1041 – Exfiltration over C2 Channel          | Transfer of collected information through an established command-and control channel.                    |
+| **Data Staging**    |Collection (TA0009)       | T1074 – Data Staged       | Collection and consolidation of information in preparation for exfiltration.     |
+| **File Deletion**           | Defense Evasion (TA0005)             | T1070.004 – Indicator Removal: File Deletion              | Removal of files and attack-related artifacts to conceal malicious activity.           |
+| **Registry Run Key Persistence**   | Persistence(TA0003), Privilege Escalation (TA0004)           | T1547.001 – Boot or Logon Autostart Execution: Registry Run Keys/ Startup Folder      | Establishment of persistence through automatic execution during system startup or user logon                            |
+| **Remote Service Abuse**             | Lateral Movement (TA0008)        | T1021- Remote Services | Use of remote services to access additional systems within the targeted environments                 |
 
 
 ---
