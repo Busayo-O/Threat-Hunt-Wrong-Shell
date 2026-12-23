@@ -1072,40 +1072,37 @@ The live beacon, the Run key and the stolen credentials all had to be dealt with
 ---
 
 ## 🛡 Remedial Actions
-1. **Enhance PowerShell Monitoring**
+1. **Isolate the Host First**
 
-- Enforce Constrained Language Mode
+Isolate NL-WS01 from the network and capture a memory and disk image before cleanup, so the beacon and its evidence are preserved.
 
-- Block execution of PowerShell v2 where possible
+2. **Kill and Remove Both Beacons**
 
-- Enable deep script block logging and central collection
+End svchost1.exe and imageloader.exe, then delete Downloads\svchost1.exe and the Pictures\picture-loader folder. Check for leftovers of sishelper.exe.
 
-2. **Detect and Block LOLBin Abuse**
+3. **Break the Persistence**
 
-- Alert on uncommon use of mshta.exe, bitsadmin.exe, and wevtutil.exe
+Delete the image value under sarah.cole's Run key so imageloader.exe can't relaunch at logon. Then sweep for other autostart entries, scheduled tasks and services.
 
-- Use allow-listing to limit legitimate LOLBin usage
+4. **Block the Attacker's Infrastructure**
 
-3. **Harden Persistence Defenses**
+Block egravy.com, 5.182.33.151 and 185.196.9.213 at DNS and the perimeter, and block the RDP source 187.15.135.77.
 
-- Monitor HKCU\Software\Microsoft\Windows\CurrentVersion\Run
+5. **Reset Credentials Broadly**
 
-- Detect suspicious scheduled task creation by non-admin users
+Reset sarah.cole's password and revoke her sessions. Rotate every credential in passwords.txt, since the file was exfiltrated.
 
-4. **Restrict Outbound Access to Known Cloud Services**
+6. **Close the Exposed Remote Access Path**
 
-- Block access to file-sharing platforms not explicitly approved (e.g., Dropbox, Pastebin)
+Take RDP off the internet and put it behind a VPN or Remote Desktop Gateway with MFA, enforced for all remote access.
 
-- Use CASB or DLP to inspect cloud-bound traffic
+7. **Remove Plaintext Credential Storage**
 
-5. **Implement Lateral Movement Protections**
+Move stored passwords into a password manager and train users not to keep credentials in documents.
 
-- Audit schtasks.exe usage with remote /S flag
 
-- Require MFA and remove excessive admin privileges
 
-6. **Automate Log Integrity Verification**
 
-- Set alerts for wevtutil cl activity
 
-- Forward logs to a secure, remote SIEM that is tamper-resistant
+
+
