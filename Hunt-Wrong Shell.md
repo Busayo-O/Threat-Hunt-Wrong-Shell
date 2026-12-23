@@ -953,29 +953,16 @@ SysmonRegistryEvent_CL
 <img width="1212" alt="image" src="https://i.imgur.com/AbtWluV.png" />
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
 ---
 
 ## 🔍 Timeline of Events
 
 | **Timestamp (UTC)**                | **Event**                                                         | **Device**  | **Details**                                                      |
 | ---------------------------------- | ----------------------------------------------------------------- | ----------- | ---------------------------------------------------------------- |
-| **2025-06-14 15:38:45**            | First activity detected on `michaelvm`                            | michaelvm   | Initial signs of temp folder execution                           |
-| **2025-06-15 (evening)**           | Scheduled Task created                                            | michaelvm   | `MarketHarvestJob` set to run client\_update.hta with PowerShell |
-| **2025-06-16 05:56:59**            | Reconnaissance via `net group "Domain Admins"` command            | michaelvm   | SHA256: `badf4752413...` initiated from PowerShell               |
-| **2025-06-16 06:12:28**            | Sensitive document accessed: `QuarterlyCryptoHoldings.docx`       | michaelvm   | From folder `Documents\BoardMinutes`                             |
+| **2026-10-15 10:01:54**            | Legitimate user opens passwords.txt                           | NL-WS01  | notepad.exe launched from explorer.exe as sarah.cole (baseline normal use)                           |
+| **2026-10-15 10:04:22**           | Attacker network logon from kali                               | NL-WS01   | `Type 3 NTLM logon from 187.15.135.77, no prior failed logons (4625) |
+| **2026-10-15 10:04:29**            | RDP logon from the attacker's IP                              | NL-WS01   | Type 10 logon using valid sarah.cole credentials over internet-exposed RDP            |
+| **2026-10-15 10:07:52**            | Beacon process created                                        | NL-WS01   | Downloads\svchost1.exe (PID 6468, session 2) launched by msedge.exe                             |
 | **2025-06-16 06:32:09**            | ADS-style DLL `investor_report.dll` dropped                       | michaelvm   | SHA1: `801262e122db...` in Temp folder                           |
 | **2025-06-16 06:41:24**            | Registry persistence established via autorun key                  | michaelvm   | Key: `HKCU\...\Run` with value `WalletUpdater`                   |
 | **2025-06-16 08:32:34**            | Lateral movement command to `centralsrvr` executed via `schtasks` | michaelvm   | Command targets `centralsrvr` using credentials                  |
