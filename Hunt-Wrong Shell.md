@@ -968,22 +968,17 @@ SysmonRegistryEvent_CL
 | **2026-10-15 12:20 – 12:25**       | Operator mistakes and corrections                             | NL-WS01   | ls typed on Windows, then dir; the localgroups typo also falls in the operator's session          |
 | **2026-10-15 14:00 – 14:04**            |Files read through the beacon                           | NL-WS01   | type on vpn-access-notes.txt, passwords.txt (14:01:10), Client-Contacts.csv and Board-Meeting-Oct2026.docx                                |
 | **2026-10-15 14:01**            | Escalation attempt: security policy import                      | NL-WS01 | secedit /configure ... /areas USER_RIGHTS, failed (no 4704 logged)   |
-| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
-| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
+| **2026-10-15 14:02:17** | Credential file exfiltrated                                             | NL-WS01 | Havoc download of Documents\passwords.txt                                           |
+| **2026-10-15 14:03:06**            | VPN notes exfiltrated                    | NL-WS01 | Havoc download of Documents\projects\vpn-access-notes.txt                                |
+| **2026-10-15 15:14:41**            | Second Havoc payload uploaded                          | NL-WS01 | upload /home/kali/havoc/load/svchost.exe, targeting AppData\sishelper.exe|
+| **2026-10-15 15:15:19**            | sishelper.exe appears                      | NL-WS01 | Created in Pictures by svchost1.exe   |
+| **2026-10-15 15:15:54** | Intermediate file deleted    | NL-WS01 | del /f /q ...\Pictures\sishelper.exe, verified with dir at 15:16:24                                           |
+| **2026-10-15 15:17:05**            | Hiding directory created                    | NL-WS01 | mkdir ...\Pictures\picture-loader                                |
 | **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
-| **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
-| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
-| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
-| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
-| **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
-| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
-| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
-| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
-| **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
-| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
-| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
-| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
-
+| **2026-10-15 15:17:39**            | Persistent beacon dropped`                      | NL-WS01 | Pictures\picture-loader\imageloader.exe    |
+| **2026-10-15 15:19:16** | Registry persistence established    | NL-WS01 | reg.exe set HKCU\...\Run\image to imageloader.exe                                         |
+| **2026-10-15 16:46:33**            | Last C2 connection in the window                    | NL-WS01 | Beacon still active to 5.182.33.151, so the threat is not contained                              |
+                      |                      |
 
 ---
 
