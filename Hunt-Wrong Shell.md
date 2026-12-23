@@ -87,17 +87,13 @@ This aligns with the operational timeline in question.
 
 **KQL Query Used:**
 ```
-DeviceProcessEvents
-| where Timestamp between (datetime(2025-06-13) .. datetime(2025-06-17))
-| where ProcessCommandLine has @"\AppData\Local\Temp"
-| where ProcessCommandLine has "exe"
-| project Timestamp, DeviceName, InitiatingProcessFileName, FileName, FolderPath, ProcessCommandLine, ReportId
-| summarize Count = count() by DeviceName
-| sort by Count desc
+SysmonNetwork_CL
+| where OriginalTime between (datetime(2026-10-15 10:00:00) .. datetime(2026-10-15 17:00:00))
+| where Computer contains "NL-WS01"
+| summarize ConnectionCount=count() by Image
+| order by ConnectionCount desc
 ```
-<img width="327" height="763" alt="f098f6d9-0078-4330-bcf1-0cebd8431a66" src="https://github.com/user-attachments/assets/f99b60f6-4ed3-4991-a100-4319d8927c0a" />
-
-<img width="618" height="860" alt="d3647d80-ad50-4063-8049-6b41c24e5a59" src="https://github.com/user-attachments/assets/ada9a90a-05fe-430c-97fa-f5d585b999a1" />
+<img width="1212" alt="image" src="https://i.imgur.com/TLvILcG.png" />
 
 
 ### 🪪 Flag 1 – The Suspicious Process
