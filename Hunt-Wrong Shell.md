@@ -963,10 +963,22 @@ SysmonRegistryEvent_CL
 | **2026-10-15 10:04:22**           | Attacker network logon from kali                               | NL-WS01   | `Type 3 NTLM logon from 187.15.135.77, no prior failed logons (4625) |
 | **2026-10-15 10:04:29**            | RDP logon from the attacker's IP                              | NL-WS01   | Type 10 logon using valid sarah.cole credentials over internet-exposed RDP            |
 | **2026-10-15 10:07:52**            | Beacon process created                                        | NL-WS01   | Downloads\svchost1.exe (PID 6468, session 2) launched by msedge.exe                             |
-| **2025-06-16 06:32:09**            | ADS-style DLL `investor_report.dll` dropped                       | michaelvm   | SHA1: `801262e122db...` in Temp folder                           |
-| **2025-06-16 06:41:24**            | Registry persistence established via autorun key                  | michaelvm   | Key: `HKCU\...\Run` with value `WalletUpdater`                   |
-| **2025-06-16 08:32:34**            | Lateral movement command to `centralsrvr` executed via `schtasks` | michaelvm   | Command targets `centralsrvr` using credentials                  |
-| **2025-06-17 03:00:49**            | Last lateral movement command confirmed                           | michaelvm   | Final pivot toward `centralsrvr`                                 |
+| **2026-10-15 10:07:54**            | First C2 contact                                              | NL-WS01  |  egravy.com resolved to 5.182.33.151 and 185.196.9.213, HTTP on port 80                          |
+| **2026-10-15 12:16**            | Escalation attempt: group modification                           | NL-WS01   | net localgroup administrators sarah.cole /add, failed (no 4732 logged)`                   |
+| **2026-10-15 12:20 – 12:25**       | Operator mistakes and corrections                             | NL-WS01   | ls typed on Windows, then dir; the localgroups typo also falls in the operator's session          |
+| **2026-10-15 14:00 – 14:04**            |Files read through the beacon                           | NL-WS01   | type on vpn-access-notes.txt, passwords.txt (14:01:10), Client-Contacts.csv and Board-Meeting-Oct2026.docx                                |
+| **2026-10-15 14:01**            | Escalation attempt: security policy import                      | NL-WS01 | secedit /configure ... /areas USER_RIGHTS, failed (no 4704 logged)   |
+| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
+| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
+| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
+| **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
+| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
+| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
+| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
+| **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
+| **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
+| **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
+| **2025-06-18 10:52:59**            | PowerShell downgrade to v2 for evasion                            | centralsrvr | Likely to disable ScriptBlock/AMSI logging                       |
 | **2025-06-17 22:23:24**            | Sensitive document accessed on `centralsrvr`                      | centralsrvr | `QuarterlyCryptoHoldings.docx` accessed remotely by `MICHA3L`    |
 | **2025-06-17 22:23:28 – 22:23:31** | Data exfiltration attempts to: Google Drive, Dropbox, Pastebin    | centralsrvr | MD5: `2e5a8590cf68...`                                           |
 | **2025-06-18 10:52:33**            | Event log clearing with `wevtutil cl Security`                    | centralsrvr | Attempt to wipe forensic evidence                                |
