@@ -1023,36 +1023,51 @@ SysmonRegistryEvent_CL
 
 ## ✅ Conclusion
 
-The Lurker threat scenario exposed a stealthy multi-phase intrusion that began with the abuse of PowerShell and native Windows tools and evolved into a targeted data exfiltration campaign. The adversary executed with precision, leveraging legitimate binaries (LOLBins), social engineering payloads, registry and scheduled task persistence, and evasion techniques such as PowerShell version downgrades and event log clearing.
+The Wrong Shell threat scenario exposed a hands-on-keyboard intrusion that began with stolen credentials and internet-exposed RDP and ended in the theft of credential files. The adversary used a Havoc C2 beacon disguised as svchost1.exe, native Windows tools (cmd.exe, reg.exe, secedit.exe), and image-themed names to blend in. They tried twice to gain administrator rights, failed, and fell back on user-level persistence through a registry Run key. The operator's own mistakes, a Linux ls on Windows and a localgroups typo, showed that a person was typing live from a Kali host.
 
-Through forensic analysis of process events, file reads, registry changes, and network activity, we successfully reconstructed the adversary’s kill chain across two compromised systems: michaelvm and centralsrvr.
+The attacker logged in as sarah.cole from 187.15.135.77 with no failed attempts, ran the beacon from a browser download, and beaconed to egravy.com (5.182.33.151, 185.196.9.213) over plain HTTP. They read four files and exfiltrated two with Havoc's download command: passwords.txt and vpn-access-notes.txt. They then deployed a second beacon, imageloader.exe, in a new Pictures\picture-loader folder, deleted an earlier attempt (sishelper.exe), and set an image Run key so it survives a reboot.
+
+We found no lateral movement or staging, so the observed impact is one workstation and the stolen credentials. The intrusion shows how one phished password, an exposed RDP service and plaintext credentials can combine, and that behaviour-based detection catches what lookalike names hide.
 
 ---
 
 ## 🧠 Lessons Learned
+
 - **Initial Access Often Mimics Legitimate Use**
-  
- PowerShell activity from user folders with policy bypass flags should raise alerts even when they look routine.
 
-- **LOLBin Abuse Is a Persistent Risk**
+The attacker logged in with sarah.cole's valid password on the first attempt, with no failed logons. A successful external RDP logon from an unknown workstation name (kali) should raise alerts even when authentication looks routine.
 
- Adversaries increasingly favor native tools (bitsadmin, mshta, wevtutil) to avoid detection by EDRs.
+- **Masquerading Hides in Plain Sight**
 
-- **Persistence Tactics Are Layered**
+A beacon named svchost1.exe ran from the Downloads folder in session 2 as a standard user. Names are easy to fake, so alert on path, parent process and session instead.
 
- Registry keys and scheduled tasks were both used, ensuring the attacker maintained control across reboots.
+- **Exposed Remote Access Is a Single Point of Failure**
 
-- **Cloud Services Can Be Used for Exfiltration**
+RDP reachable from the internet with password-only authentication meant one stolen credential was enough. A VPN or gateway with MFA would have blocked the login.
 
- Dropbox, Google Drive, and Pastebin were all leveraged for outbound data transfers, evading traditional filters.
+- **Plaintext Credentials Multiply the Damage**
 
-- **Downgrade Attacks Undermine Modern Logging**
+Passwords.txt and vpn-access-notes.txt gave the attacker credentials and access details in one place. Both were exfiltrated within a minute of being read.
 
- PowerShell downgrade to Version 2 disabled script block logging and AMSI defenses.
+- **Native Tools Are Enough for an Operator**
 
-- **Cleaning Logs ≠ Cleaning Up**
+cmd.exe, reg.exe and secedit.exe covered discovery, escalation attempts and persistence with no extra malware. Alert on secedit /configure and net localgroup ... /add run by standard users.
 
- Even though logs were cleared, timestamps and forensic remnants allowed a full attack reconstruction.
+- **Persistence Can Work Without Admin Rights**
+
+Both escalation attempts failed, so the operator used a per-user Run key and image-themed names (picture-loader, imageloader.exe, image). Standard-user persistence still survives a reboot.
+
+- **Operator Mistakes Are Detection Opportunities**
+
+A Linux ls on Windows and a localgroups typo proved a human was typing live. Non-Windows commands in cmd /c lines are worth alerting on.
+
+- **Cleanup Leaves Traces**
+
+The operator deleted sishelper.exe and checked it with dir, but the creation event, del command and upload path still showed what happened. Absence from disk does not mean absence from the logs.
+
+- **Containment Needs Every Foothold Removed**
+
+The live beacon, the Run key and the stolen credentials all had to be dealt with. At the end of the window none had been, so the threat was not contained.
 
 ---
 
