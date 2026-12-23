@@ -978,7 +978,7 @@ SysmonRegistryEvent_CL
 | **2026-10-15 15:17:39**            | Persistent beacon dropped`                      | NL-WS01 | Pictures\picture-loader\imageloader.exe    |
 | **2026-10-15 15:19:16** | Registry persistence established    | NL-WS01 | reg.exe set HKCU\...\Run\image to imageloader.exe                                         |
 | **2026-10-15 16:46:33**            | Last C2 connection in the window                    | NL-WS01 | Beacon still active to 5.182.33.151, so the threat is not contained                              |
-                      |                      |
+                                            
 
 ---
 
@@ -986,12 +986,12 @@ SysmonRegistryEvent_CL
 
 | **Flag/Event**                       | **Tactic** (TA#)                | **Technique** (T#)                                      | **Details**                                                         |
 | ------------------------------------ | ------------------------------- | ------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Initial PowerShell Execution**     | Execution (TA0002)              | T1059.001 – PowerShell                                  | Bypass flag used to execute `.ps1` script from user directory       |
-| **Recon: Domain Admins Query**       | Discovery (TA0007)              | T1069.002 – Domain Groups                               | Recon via `net group "Domain Admins"` from PowerShell               |
-| **Sensitive File Access**            | Collection (TA0009)             | T1005 – Data from Local System                          | Accessed `QuarterlyCryptoHoldings.docx` in `Documents\BoardMinutes` |
-| **bitsadmin.exe Download**           | Command and Control (TA0011)    | T1105 – Ingress Tool Transfer                           | Used `bitsadmin.exe` to download a payload stealthily               |
-| **Payload Drop: ledger\_viewer.exe** | Execution (TA0002)              | T1204.002 – User Execution: Malicious File              | Fake financial viewer dropped in Temp folder                        |
-| **HTA Abuse via mshta.exe**          | Execution (TA0002)              | T1218.005 – mshta                                       | Used to execute malicious `client_update.hta`                       |
+| **Web Protocol Communication**     | Command and Control (TA0011)      | T1071.001 – Application Layer Protocol: Web Protocols    | Use of HTTP/HTTPS communication to facilitate command-and-control activities.|
+| **Malicious File Execution**       | Execution (TA0002)              | T1204.002 – User Execution: Malicious File           | Execution of a malicious file through user interaction.|
+| **File Masquerading**            | Defense Evasion (TA0005)             | T1036.005 – Match legitimate Name or Location     | Disguising malicious files suing legitimate filenames or directory locations to evade detection.|
+| **Valid Account Abuse**           | Initial Access(TA0001), Persistence (TA003), Privilege Escalation(TA0004), Defense Evasion(TA0005)| T1078 – Valid Accounts      | Abuse of legitimate account credentials to gain or maintain unauthorized access.               |
+| **File and Directory Discovery** | Discovery (TA0007)              | T1083- File and Directory Discovery  | Enumeration of files and directories to identify potentially sensitive information   |
+| **Account Manipulation**          | Persistence (TA0003) , Privilege Escalation(TA0004)            | T1098 – Account Manipulation  | Modification of existing accounts or permissions to maintain or elevate access.                   |
 | **ADS DLL Drop**                     | Defense Evasion (TA0005)        | T1564.004 – Hidden Files and Directories: ADS           | DLL (`investor_report.dll`) mimicked hidden stream behavior         |
 | **Registry Persistence**             | Persistence (TA0003)            | T1547.001 – Registry Run Keys                           | Added `WalletUpdater` entry to HKCU autorun                         |
 | **Scheduled Task Creation**          | Persistence (TA0003), Execution | T1053.005 – Scheduled Task/Job: Scheduled Task          | `MarketHarvestJob` created for logon persistence                    |
